@@ -1,0 +1,4625 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>個人運動與體態紀錄 v5（重訓明細與分組框線版）</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #171a21;
+      --surface-2: #1f242e;
+      --border: #2c3340;
+      --text: #eef2f7;
+      --muted: #98a2b3;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --green: #22c55e;
+      --orange: #f59e0b;
+      --purple: #a855f7;
+      --cyan: #06b6d4;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 { font-size: 18px; font-weight: 700; }
+    header p { font-size: 12px; color: var(--muted); }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    button:hover { border-color: var(--accent); background: #262c38; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.primary:hover { filter: brightness(1.08); }
+    button.active { background: var(--accent-soft); border-color: var(--accent); color: #93c5fd; font-weight: 600; }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      position: relative;
+    }
+
+    .stat-card.interactive {
+      cursor: pointer;
+      border-color: rgba(6, 182, 212, 0.5);
+      background: linear-gradient(180deg, rgba(6, 182, 212, 0.10), var(--surface));
+    }
+
+    .stat-card.interactive:hover {
+      border-color: var(--cyan);
+      transform: translateY(-1px);
+    }
+
+    .stat-card .label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .stat-card .value { font-size: 20px; font-weight: 700; margin-top: 2px; }
+    .stat-card .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .stat-card.interactive .tap-hint { font-size: 10px; color: #67e8f9; font-weight: 700; }
+
+    /* 第二層全螢幕報表頁面（填滿整個畫面，不留外框邊距） */
+    .second-layer-backdrop {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      max-width: 100vw;
+      background: var(--bg);
+      display: none;
+      justify-content: stretch;
+      align-items: stretch;
+      z-index: 80;
+      overflow-y: auto;
+      padding: 0;
+      margin: 0;
+    }
+
+    .second-layer-backdrop.open { display: block; }
+
+    .weight-report-page {
+      width: 100%;
+      max-width: 100%;
+      min-height: 100%;
+      background: var(--bg);
+      border: none;
+      border-radius: 0;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: none;
+      margin: 0;
+    }
+
+    .wr-nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .wr-nav-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #eef2f7;
+    }
+
+    .wr-top-controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .seg-tabs {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-tabs button {
+      border: none;
+      background: transparent;
+      padding: 6px 18px;
+      border-radius: 7px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .seg-tabs button.active {
+      background: #eef2f7;
+      color: #0f1115;
+      font-weight: 700;
+    }
+
+    .wr-hero {
+      text-align: center;
+      padding: 4px 0;
+    }
+
+    .wr-range-val {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .wr-range-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .chart-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .chart-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chart-title-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .gear-btn {
+      padding: 3px 9px;
+      font-size: 11px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+    }
+
+    .gear-btn:hover {
+      border-color: var(--cyan);
+      color: #67e8f9;
+    }
+
+    canvas.wr-canvas {
+      width: 100%;
+      height: 215px;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+      user-select: none;
+    }
+
+    .wr-filter-pill {
+      font-size: 11px;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-bottom: 8px;
+      display: inline-block;
+    }
+
+    /* 第三層浮動設定彈窗（浮在第二層上方） */
+    .third-layer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 8, 0.72);
+      backdrop-filter: blur(3px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 90;
+      padding: 16px;
+    }
+
+    .third-layer-backdrop.open { display: flex; }
+
+    .third-layer-card {
+      width: 100%;
+      max-width: 440px;
+      background: #171b24;
+      border: 1px solid #384358;
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.75);
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-field label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .form-field .hint {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    input[type="date"],
+    input[type="number"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      width: 100%;
+    }
+
+    input[type="date"]:focus,
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    .wr-stats-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .wr-stat-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 14px;
+    }
+
+    .wr-stat-row:last-child { border-bottom: none; }
+    .wr-stat-row .k { color: var(--muted); }
+    .wr-stat-row .v { font-weight: 700; }
+
+    .calendar-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .cal-title { font-size: 16px; font-weight: 700; }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+
+    .cal-dow {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 4px 0;
+    }
+
+    .cal-day {
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      min-height: 62px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 4px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .cal-day.empty { background: transparent; cursor: default; }
+    .cal-day:not(.empty):hover { border-color: var(--accent); }
+    .cal-day.selected { border-color: var(--accent); background: var(--accent-soft); }
+
+    .cal-num { font-size: 12px; font-weight: 600; }
+
+    .badge-count {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      background: #334155;
+      color: #f8fafc;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 0 5px;
+      border-radius: 999px;
+      line-height: 15px;
+    }
+
+    .dots {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .dot {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .dot.STRENGTH { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
+    .dot.CYCLING { background: rgba(34, 197, 94, 0.22); color: #86efac; }
+    .dot.RUNNING { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .dot.BODY_COMP { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; }
+    .dot.WEIGHT { background: rgba(6, 182, 212, 0.22); color: #67e8f9; }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .list-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .record-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .record-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+    .rec-left { display: flex; flex-direction: column; gap: 4px; }
+    .rec-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .rec-date { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .rec-title { font-size: 15px; font-weight: 700; }
+    .rec-meta { font-size: 12px; color: var(--muted); }
+    .rec-right { text-align: right; font-size: 13px; font-weight: 600; color: #cbd5e1; }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: none;
+    }
+
+    .panel.open { display: block; }
+
+    textarea {
+      width: 100%;
+      min-height: 180px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      margin-top: 8px;
+      margin-bottom: 10px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 95;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 780px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .kv-item {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .kv-item .k { font-size: 11px; color: var(--muted); }
+    .kv-item .v { font-size: 15px; font-weight: 700; margin-top: 2px; }
+
+    .extra-sections {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .extra-block {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      white-space: pre-wrap;
+      color: #cbd5e1;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    th { color: var(--muted); font-weight: 600; background: var(--surface-2); }
+
+    .dup-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .dup-reason { color: #fcd34d; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+
+    .dup-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .dup-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .dup-box-title { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: #f8fafc;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+      z-index: 120;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+
+    .toast.show { display: block; }
+
+    @media (max-width: 720px) {
+      .summary-strip { grid-template-columns: repeat(2, 1fr); }
+      .cal-day { min-height: 54px; }
+      .dup-compare { grid-template-columns: 1fr; }
+      .weight-report-page { border-radius: 14px; padding: 14px 12px 20px; }
+    }
+  
+    .cycling-hero-card {
+      background: linear-gradient(145deg, #1b2230, #141821);
+      border: 1px solid #2e394e;
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cycling-dist-big {
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: #f8fafc;
+      letter-spacing: -0.5px;
+    }
+    .cycling-dist-unit {
+      font-size: 16px;
+      font-weight: 600;
+      color: #93c5fd;
+      margin-left: 6px;
+    }
+    .cycling-sub-datetime {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .cycling-section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin: 12px 0 8px;
+    }
+    .cycling-formula-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .cycling-formula-item {
+      background: var(--surface-2);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      border-radius: 12px;
+      padding: 11px 13px;
+    }
+    .cycling-formula-item .fk {
+      font-size: 11.5px;
+      color: #93c5fd;
+      font-weight: 600;
+    }
+    .cycling-formula-item .fv {
+      font-size: 18px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-top: 3px;
+    }
+    .cycling-formula-item .ff {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+  
+    /* 第二層浮動頁面：騎車表現總表 */
+    .cycling-report-page {
+      width: 100%;
+      max-width: 100%;
+      min-height: 100%;
+      background: var(--bg);
+      border: none;
+      border-radius: 0;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: none;
+      margin: 0;
+    }
+
+    .cy-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .cy-metric-tile {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      text-align: center;
+    }
+
+    .cy-metric-tile .mk {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .cy-metric-tile .mv {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-top: 3px;
+    }
+
+    .cy-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+      position: relative;
+    }
+
+    .cy-sheet-table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-top: 0;
+      font-size: 12.5px;
+    }
+
+    .cy-sheet-table th,
+    .cy-sheet-table td {
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid rgba(44, 51, 64, 0.75);
+      padding: 7px 11px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .cy-sheet-table th.sticky-col,
+    .cy-sheet-table td.sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      background: #171b24;
+      color: #e2e8f0;
+      font-weight: 700;
+      text-align: left;
+      border-right: 2px solid #364156;
+      min-width: 132px;
+    }
+
+    .cy-sheet-table tr.row-count th,
+    .cy-sheet-table tr.row-count td {
+      background: #1a202c;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .cy-sheet-table tr.row-date th,
+    .cy-sheet-table tr.row-date td {
+      background: #161b25;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .cy-sheet-table tr.row-formula td.sticky-col {
+      color: #93c5fd;
+    }
+
+    .cy-sheet-table td.cy-col-cell,
+    .cy-sheet-table th.cy-col-cell {
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .cy-sheet-table td.cy-col-active,
+    .cy-sheet-table th.cy-col-active {
+      background: rgba(59, 130, 246, 0.24) !important;
+      color: #ffffff !important;
+      box-shadow: inset 2px 0 0 #3b82f6, inset -2px 0 0 #3b82f6;
+      font-weight: 700;
+    }
+
+    .cy-sheet-table tr.row-count th.cy-col-active {
+      background: rgba(59, 130, 246, 0.42) !important;
+      box-shadow: inset 2px 2px 0 #3b82f6, inset -2px 0 0 #3b82f6;
+    }
+
+    .cy-sheet-table tr:last-child td.cy-col-active {
+      box-shadow: inset 2px 0 0 #3b82f6, inset -2px 0 0 #3b82f6, inset 0 -2px 0 #3b82f6;
+    }
+
+    @media (max-width: 600px) {
+      .cy-metrics-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+      .cy-metric-tile {
+        padding: 7px 4px;
+      }
+      .cy-metric-tile .mk { font-size: 10px; }
+      .cy-metric-tile .mv { font-size: 13.5px; }
+    }
+
+  
+    /* 第二層全螢幕頁面：重訓表現與磁吸橫向明細 */
+    .strength-report-page {
+      width: 100%;
+      max-width: 100%;
+      min-height: 100%;
+      background: var(--bg);
+      border: none;
+      border-radius: 0;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: none;
+      margin: 0;
+    }
+
+    .st-action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .st-third-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .st-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .st-metric-tile {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      cursor: grab;
+      user-select: none;
+      touch-action: pan-y;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .st-metric-tile:active {
+      cursor: grabbing;
+    }
+
+    .st-metric-tile.dragging-tile {
+      opacity: 0.45;
+      border-color: var(--accent);
+      transform: scale(0.98);
+    }
+
+    .st-metric-tile.drag-over-tile {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.5);
+    }
+
+    .st-metric-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+      padding-right: 16px;
+      min-width: 0;
+    }
+
+    .st-metric-title-inline {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .st-metric-short-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #93c5fd;
+      flex-shrink: 0;
+    }
+
+    .st-metric-short-badge.avg {
+      color: #67e8f9;
+    }
+
+    .st-metric-tile .st-val {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #86efac;
+      line-height: 1.25;
+    }
+
+    .st-metric-tile .st-sub {
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .st-metric-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 10.5px;
+      line-height: 1;
+      padding: 2px 4px;
+      cursor: pointer;
+    }
+
+    .st-metric-remove:hover {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+    }
+
+    /* 磁鐵吸附左右滑動容器 */
+    .st-snap-track {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      gap: 14px;
+      padding-bottom: 6px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .st-session-slide {
+      flex: 0 0 100%;
+      width: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      background: var(--bg);
+      border: none;
+      border-radius: 0;
+      padding: 4px 0 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .st-session-slide.highlighted-slide {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.45);
+    }
+
+    .st-slide-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .st-slide-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .st-slide-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .st-slide-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 重訓逐組明細表（移除外框、自適應寬度免左右滑動） */
+    .st-detail-wrap {
+      width: 100%;
+      overflow-x: visible;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      padding: 0;
+    }
+
+    .st-detail-table {
+      width: 100%;
+      min-width: 0;
+      table-layout: fixed;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-top: 0;
+      font-size: 12.5px;
+    }
+
+    .st-detail-table th {
+      background: #1a202c;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      line-height: 1.25;
+      word-break: keep-all;
+    }
+
+    .st-detail-table th.num-col,
+    .st-detail-table td.num-col {
+      text-align: center;
+      width: 52px;
+      padding-left: 4px;
+      padding-right: 4px;
+    }
+
+    .st-detail-table th.vol-col,
+    .st-detail-table td.vol-col {
+      text-align: right;
+      width: 72px;
+      padding-left: 4px;
+      padding-right: 6px;
+    }
+
+    .st-detail-table th.idx-col,
+    .st-detail-table td.idx-col {
+      text-align: center;
+      width: 34px;
+      padding-left: 2px;
+      padding-right: 2px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .st-detail-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid rgba(44, 51, 64, 0.45);
+      vertical-align: middle;
+      line-height: 1.3;
+    }
+
+    .st-detail-table td.ex-name-cell {
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    /* 相同動作連續組數的圓角虛線外框（涵蓋動作名稱至單組容量） */
+    .st-detail-table tr.st-block-row td.st-block-cell {
+      border-top: 1px dashed rgba(148, 163, 184, 0.36);
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.36);
+      background: rgba(148, 163, 184, 0.025);
+    }
+
+    .st-detail-table tr.st-block-row td.st-block-cell:not(.st-block-top) {
+      border-top: none;
+    }
+
+    .st-detail-table tr.st-block-row td.st-block-cell:not(.st-block-bottom) {
+      border-bottom: none;
+    }
+
+    .st-detail-table tr.st-block-row td.st-block-start {
+      border-left: 1px dashed rgba(148, 163, 184, 0.36);
+    }
+
+    .st-detail-table tr.st-block-row td.st-block-end {
+      border-right: 1px dashed rgba(148, 163, 184, 0.36);
+    }
+
+    /* 四個角落圓角處理（單組時同時具備上下圓角） */
+    .st-detail-table tr.st-block-row td.st-block-start.st-block-top {
+      border-top-left-radius: 10px;
+    }
+    .st-detail-table tr.st-block-row td.st-block-end.st-block-top {
+      border-top-right-radius: 10px;
+    }
+    .st-detail-table tr.st-block-row td.st-block-start.st-block-bottom {
+      border-bottom-left-radius: 10px;
+    }
+    .st-detail-table tr.st-block-row td.st-block-end.st-block-bottom {
+      border-bottom-right-radius: 10px;
+    }
+
+    .st-group-gap-row td {
+      height: 6px;
+      padding: 0;
+      border: none !important;
+      background: transparent;
+    }
+
+    /* 重訓第三層彈窗（最大重量 / 平均重量） */
+    .st-third-modal {
+      width: 100%;
+      max-width: 780px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: #171b24;
+      border: 1px solid #384358;
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.78);
+    }
+
+    .st-third-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+    }
+
+    .st-third-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0;
+      font-size: 12.5px;
+    }
+
+    .st-third-table th,
+    .st-third-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .st-third-table td:first-child,
+    .st-third-table th:first-child {
+      text-align: left;
+      font-weight: 700;
+    }
+
+    .pin-btn {
+      padding: 4px 9px;
+      font-size: 11.5px;
+      border-radius: 6px;
+    }
+
+    .pin-btn.pinned {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: var(--green);
+      color: #86efac;
+      font-weight: 700;
+    }
+
+    @media (max-width: 680px) {
+      .st-metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>個人運動與體態紀錄 v5（重訓明細與分組框線版）</h1>
+        <p>第二層體重報表｜第三層折線圖設定（自訂開始日期、月份間隔、年份橫軸）｜中英雙相容解析</p>
+      </div>
+      <div class="btn-row">
+        <button class="primary" id="openNewInputBtn">＋ 新增紀錄（空白輸入）</button>
+        <button id="openStorageBtn">檢視已儲存資料庫 (<span id="savedCountBadge">0</span>)</button>
+        <button type="button" id="importCsvBtn">匯入體重 CSV</button>
+        <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;" />
+        <button id="downloadHtmlBtn">下載更新後 HTML</button>
+      </div>
+    </header>
+
+    <!-- 區塊 A：新增紀錄（空白輸入） -->
+    <section class="panel" id="newInputPanel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div>
+          <strong>＋ 貼上新紀錄（空白輸入區）</strong>
+          <div style="font-size:12px;color:var(--muted);">支援中／英文欄位與 <code>=== END ===</code> 或 <code>=== END_RECORD ===</code> 結尾，送出後自動檢查重複。</div>
+        </div>
+        <div class="btn-row">
+          <button class="primary" id="appendNewBtn">加入資料庫並更新</button>
+          <button id="clearNewBoxBtn">清空輸入框</button>
+          <button id="closeNewPanelBtn">收合</button>
+        </div>
+      </div>
+      <textarea id="newRecordInput" placeholder="請在這裡貼上新的 === RECORD === ... === END === 或 === END_RECORD === 文字"></textarea>
+    </section>
+
+    <!-- 區塊 B：已儲存資料庫 -->
+    <section class="panel" id="storagePanel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div>
+          <strong>已儲存資料庫（累計所有歷史文字紀錄）</strong>
+          <div style="font-size:12px;color:var(--muted);">僅供檢視完整歷史存檔或直接修改舊紀錄。</div>
+        </div>
+        <div class="btn-row">
+          <button id="copyAllStorageBtn">複製全部文字</button>
+          <button id="saveEditedStorageBtn">儲存手動修改</button>
+          <button id="resetLocalStorageBtn">還原內建初始資料</button>
+          <button id="closeStoragePanelBtn">收合</button>
+        </div>
+      </div>
+      <textarea id="storedTextView"></textarea>
+    </section>
+
+    <!-- 第一層統計方塊區 -->
+    <section class="summary-strip" id="summaryStrip"></section>
+
+    <!-- 日曆區塊（不顯示體重） -->
+    <section class="calendar-box">
+      <div class="cal-header">
+        <button id="prevMonthBtn">&lt; 上個月</button>
+        <div class="cal-title" id="calTitle">2026年 11月</div>
+        <div style="display:flex;gap:6px;">
+          <button id="clearDateBtn">顯示全月</button>
+          <button id="nextMonthBtn">下個月 &gt;</button>
+        </div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </section>
+
+    <!-- 分類篩選列 -->
+    <section class="filter-bar">
+      <div class="filter-tabs" id="filterTabs">
+        <button class="active" data-type="ALL_NON_WEIGHT">全部（不含體重）</button>
+        <button data-type="STRENGTH">重訓</button>
+        <button data-type="CYCLING">騎車</button>
+        <button data-type="RUNNING">跑步</button>
+        <button data-type="BODY_COMP">體脂</button>
+        <button data-type="WEIGHT">體重明細</button>
+      </div>
+      <div id="activeFilterHint" style="font-size:12px;color:var(--muted);"></div>
+    </section>
+
+    <section class="list-box" id="recordList"></section>
+  </div>
+
+  <!-- 第二層浮動頁面：獨立體重報表 -->
+  <div class="second-layer-backdrop" id="weightSecondLayer">
+    <div class="weight-report-page" role="dialog" aria-modal="true" aria-labelledby="wrPageTitle">
+      <div class="wr-nav-bar">
+        <button id="backFromWeightBtn">&lt; 返回</button>
+        <div class="wr-nav-title" id="wrPageTitle">體重</div>
+        <button id="closeWeightTopBtn">關閉</button>
+      </div>
+
+      <div class="wr-top-controls">
+        <div class="seg-tabs" id="wrModeTabs">
+          <button data-mode="WEEK">週</button>
+          <button class="active" data-mode="MONTH">月</button>
+          <button data-mode="YEAR">年</button>
+        </div>
+      </div>
+
+      <div class="wr-hero">
+        <div class="wr-range-val" id="wrRangeVal">— 公斤</div>
+        <div class="wr-range-sub" id="wrRangeSub">—</div>
+        <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:8px;">
+          <button type="button" id="wrPrevPeriodBtn" style="padding:4px 10px;font-size:12px;">&lt; 上一段</button>
+          <span id="wrPeriodBadge" style="font-size:12px;color:#98a2b3;">可切換區間</span>
+          <button type="button" id="wrNextPeriodBtn" style="padding:4px 10px;font-size:12px;">下一段 &gt;</button>
+        </div>
+      </div>
+
+      <!-- 圖 1：年 / 月 / 日 體重區間圖（按住左右拖移看數值） -->
+      <div class="chart-box">
+        <div class="chart-title-row">
+          <span id="wrRangeChartLabel">體重區間圖（按住左右拖移看數值）</span>
+          <span id="wrHoverReadout" style="color:#86efac;font-weight:700;"></span>
+        </div>
+        <canvas class="wr-canvas" id="wrRangeCanvas"></canvas>
+      </div>
+
+      <!-- 圖 2：每週體重平均折線圖（純線條無大點、月份間隔＋年份橫軸、自訂開始日期、按住左右拖移看數值） -->
+      <div class="chart-box">
+        <div class="chart-title-row">
+          <div class="chart-title-left">
+            <span>每週體重平均折線圖（按住左右拖移看數值）</span>
+            <button type="button" class="gear-btn" id="openWeeklyChartSettingsBtn">⚙ 設定</button>
+          </div>
+          <span id="wrWeeklyReadout" style="color:#67e8f9;font-weight:700;"></span>
+        </div>
+        <div id="wrWeeklyFilterSummary"></div>
+        <canvas class="wr-canvas" id="wrWeeklyLineCanvas"></canvas>
+      </div>
+
+      <!-- 統計摘要 -->
+      <div class="wr-stats-card" id="wrStatsCard"></div>
+    </div>
+  </div>
+
+  <!-- 第三層浮動設定彈窗：每週體重平均折線圖設定 -->
+  <div class="third-layer-backdrop" id="weeklyChartSettingsLayer">
+    <div class="third-layer-card" role="dialog" aria-modal="true" aria-labelledby="weeklySettingsTitle">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;">
+        <h3 id="weeklySettingsTitle" style="font-size:15px;font-weight:700;">折線圖設定（每週平均）</h3>
+        <button type="button" id="closeWeeklySettingsBtn">✕</button>
+      </div>
+
+      <div class="form-field">
+        <label for="cfgWeeklyStartDate">自訂開始日期</label>
+        <input type="date" id="cfgWeeklyStartDate" />
+        <span class="hint">留空則從最早一筆體重紀錄開始顯示</span>
+      </div>
+
+      <div class="form-field">
+        <label for="cfgMonthInterval">月份顯示間隔（月數）</label>
+        <input type="number" id="cfgMonthInterval" min="1" max="24" step="1" />
+        <span class="hint">例如輸入 1 表示每個月都顯示；輸入 2 表示每 2 個月顯示一次；輸入 3 表示每季顯示一次</span>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap;">
+        <button type="button" id="resetWeeklySettingsBtn">重設預設值</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="cancelWeeklySettingsBtn">取消</button>
+          <button type="button" class="primary" id="applyWeeklySettingsBtn">套用設定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 第二層浮動頁面：跑步表現總表 -->
+  <div class="second-layer-backdrop" id="runningSecondLayer">
+    <div class="cycling-report-page" role="dialog" aria-modal="true" aria-labelledby="rnPageTitle">
+      <div class="wr-nav-bar">
+        <button type="button" id="backFromRunningBtn">&lt; 返回</button>
+        <div class="wr-nav-title" id="rnPageTitle">跑步表現總表</div>
+        <button type="button" id="closeRunningTopBtn">關閉</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <span style="font-size:12px;color:var(--muted);">指標區域（尚未設定，保留預留空間）</span>
+        <span id="rnSelectedBanner" style="font-size:12px;color:#fcd34d;font-weight:700;"></span>
+      </div>
+
+      <div id="rnMetricsPlaceholder" style="background:var(--surface-2);border:1px dashed rgba(148,163,184,0.35);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--muted);">
+        指標區域待規劃（之後可自由加入跑步專屬指標）
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <span style="font-size:12px;color:var(--muted);">表格區域（可左右滑動，點擊任一欄切換強調日期）</span>
+        <span id="rnCountSummary" style="font-size:12px;color:var(--muted);"></span>
+      </div>
+
+      <div class="cy-table-wrap" id="rnTableWrap"></div>
+    </div>
+  </div>
+
+  <!-- 第二層浮動頁面：身體組成（體脂）總表 -->
+  <div class="second-layer-backdrop" id="bodyCompSecondLayer">
+    <div class="cycling-report-page" role="dialog" aria-modal="true" aria-labelledby="bcPageTitle">
+      <div class="wr-nav-bar">
+        <button type="button" id="backFromBodyCompBtn">&lt; 返回</button>
+        <div class="wr-nav-title" id="bcPageTitle">身體組成總表</div>
+        <button type="button" id="closeBodyCompTopBtn">關閉</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <span style="font-size:12px;color:var(--muted);">指標區域（尚未設定，保留預留空間）</span>
+        <span id="bcSelectedBanner" style="font-size:12px;color:#d8b4fe;font-weight:700;"></span>
+      </div>
+
+      <div id="bcMetricsPlaceholder" style="background:var(--surface-2);border:1px dashed rgba(148,163,184,0.35);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--muted);">
+        指標區域待規劃（之後可自由加入體脂／身體組成指標）
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <span style="font-size:12px;color:var(--muted);">表格區域（可左右滑動，點擊任一欄切換強調日期）</span>
+        <span id="bcCountSummary" style="font-size:12px;color:var(--muted);"></span>
+      </div>
+
+      <div class="cy-table-wrap" id="bcTableWrap"></div>
+    </div>
+  </div>
+
+  <!-- 第二層浮動頁面：騎車表現總表 -->
+  <div class="second-layer-backdrop" id="cyclingSecondLayer">
+    <div class="cycling-report-page" role="dialog" aria-modal="true" aria-labelledby="cyPageTitle">
+      <div class="wr-nav-bar">
+        <button type="button" id="backFromCyclingBtn">&lt; 返回</button>
+        <div class="wr-nav-title" id="cyPageTitle">騎車表現總表</div>
+        <button type="button" id="closeCyclingTopBtn">關閉</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <span style="font-size:12px;color:var(--muted);">指標區域（全期騎乘基準）</span>
+        <span id="cySelectedBanner" style="font-size:12px;color:#93c5fd;font-weight:700;"></span>
+      </div>
+
+      <!-- 指標區域：8個指標，4個一排放兩排 -->
+      <div class="cy-metrics-grid" id="cyMetricsGrid"></div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <span style="font-size:12px;color:var(--muted);">表格區域（可左右滑動，點擊任一欄切換強調日期）</span>
+        <span id="cyCountSummary" style="font-size:12px;color:var(--muted);"></span>
+      </div>
+
+      <!-- 表格區域：依指定 26 列順序顯示 -->
+      <div class="cy-table-wrap" id="cyTableWrap"></div>
+    </div>
+  </div>
+
+
+  <!-- 第二層浮動頁面：重訓表現與逐組橫向表格 -->
+  <div class="second-layer-backdrop" id="strengthSecondLayer">
+    <div class="strength-report-page" role="dialog" aria-modal="true" aria-labelledby="stPageTitle">
+      <div class="wr-nav-bar">
+        <button type="button" id="backFromStrengthBtn">&lt; 返回</button>
+        <div class="wr-nav-title" id="stPageTitle">力量訓練總覽</div>
+        <button type="button" id="closeStrengthTopBtn">關閉</button>
+      </div>
+
+      <!-- 標題下方放置「最大重量」與「平均重量」兩個第三層按鈕 -->
+      <div class="st-action-bar">
+        <div class="st-third-btns">
+          <button type="button" class="primary" id="openMaxWeightLayerBtn">最大重量</button>
+          <button type="button" class="primary" id="openAvgWeightLayerBtn" style="background:#0891b2;border-color:#0891b2;">平均重量</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12px;color:var(--muted);">自訂指標區（每排最多 4 個）</span>
+          <button type="button" id="resetStrengthPinsBtn" style="font-size:11px;padding:4px 8px;">恢復預設（三項最大＋平均）</button>
+        </div>
+      </div>
+
+      <!-- 自訂指標區塊（預設：臥推、硬舉、深蹲 的最大重量與平均重量） -->
+      <div class="st-metrics-grid" id="stCustomMetricsGrid"></div>
+
+      <!-- 下方明細標題與切換控制 -->
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <span id="stSlideIndicator" style="font-size:13px;font-weight:700;color:#93c5fd;">第 1 / 1 次訓練</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" id="stPrevSlideBtn" style="padding:4px 10px;font-size:12px;">&lt; 上一次</button>
+          <button type="button" id="stNextSlideBtn" style="padding:4px 10px;font-size:12px;">下一次 &gt;</button>
+        </div>
+      </div>
+
+      <!-- 磁鐵吸附左右滑動：每次訓練一頁，每頁 5 x 訓練組數 橫向表格 -->
+      <div class="st-snap-track" id="stSnapTrack"></div>
+    </div>
+  </div>
+
+  <!-- 第三層浮動彈窗：最大重量 / 平均重量 -->
+  <div class="third-layer-backdrop" id="strengthThirdLayer">
+    <div class="st-third-modal" role="dialog" aria-modal="true" aria-labelledby="stThirdTitle">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;gap:8px;">
+        <div>
+          <h3 id="stThirdTitle" style="font-size:16px;font-weight:700;">最大重量</h3>
+          <div id="stThirdSubtitle" style="font-size:12px;color:var(--muted);margin-top:2px;"></div>
+        </div>
+        <button type="button" id="closeStrengthThirdBtn">關閉</button>
+      </div>
+      <div id="stThirdBody"></div>
+    </div>
+  </div>
+
+  <!-- 明細彈窗 -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modalTitle" style="font-size:17px;">紀錄明細</h2>
+        <button id="closeModalBtn">關閉</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- 重複紀錄比對彈窗 -->
+  <div class="modal-backdrop" id="duplicateModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 style="font-size:17px;color:#fcd34d;">偵測到重複紀錄，請確認處理方式</h2>
+        <button id="cancelDupBtn">取消本次匯入</button>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">
+        系統發現以下紀錄與現有資料重複，請比對差異並選擇處理方式：
+      </p>
+      <div id="duplicateListContainer"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
+        <button id="skipAllDupBtn">全部略過重複（僅加入不重複項目）</button>
+        <button class="primary" id="confirmDupChoicesBtn">套用以上選擇並更新</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMsg"></div>
+
+  <script id="workout-data" type="text/plain">
+=== RECORD ===
+TYPE: STRENGTH
+DATE: 2026-11-27
+TIME: 17:29
+DEVICE: Amazfit Bip 6
+TOTAL_TIME: 01:34:44
+ACTIVE_TIME: 01:33:24
+REST_TIME: 01:08:03
+AVG_HR: 90
+MAX_HR: 146
+CALORIES: 391
+LOAD: 4
+TOTAL_SETS: 25
+NOTE: 截圖顯示第1-24組，第25組未入鏡
+SETS:
+- G1 | 平板臥推 | 8 | 20.0
+- G1 | 平板臥推 | 8 | 35.0
+- G1 | 平板臥推 | 8 | 35.0
+- G1 | 平板臥推 | 8 | 35.0
+- G2 | 槓鈴深蹲 | 9 | 50.0
+- G2 | 槓鈴深蹲 | 8 | 50.0
+- G2 | 槓鈴深蹲 | 8 | 50.0
+- G2 | 槓鈴深蹲 | 8 | 50.0
+- G3 | 器械式坐姿划船 | 8 | 34.5
+- G3 | 器械式坐姿划船 | 8 | 34.5
+- G3 | 器械式坐姿划船 | 8 | 34.5
+- G4 | 肩上推舉 | 2 | 16.0
+- G4 | 肩上推舉 | 8 | 12.0
+- G4 | 肩上推舉 | 8 | 12.0
+- G4 | 肩上推舉 | 8 | 12.0
+- G4 | 肩上推舉 | 8 | 12.0
+- G5 | 高位下拉 | 8 | 27.0
+- G5 | 高位下拉 | 8 | 27.0
+- G5 | 高位下拉 | 8 | 27.0
+- G5 | 高位下拉 | 8 | 27.0
+- G6 | 槓鈴腿部推舉 | 8 | 125.5
+- G6 | 槓鈴腿部推舉 | 8 | 125.5
+- G6 | 槓鈴腿部推舉 | 8 | 165.5
+- G6 | 槓鈴腿部推舉 | 8 | 165.5
+=== END ===
+
+=== RECORD ===
+TYPE: RUNNING
+DATE: 2026-11-25
+TIME: 17:52
+SUBTYPE: 跑步機
+DEVICE: Amazfit Bip 6
+DISTANCE_KM: 6.15
+TOTAL_TIME: 00:56:58
+ACTIVE_TIME: 00:56:48
+PAUSE_TIME: 00:00:10
+AVG_PACE: 09'14"/km
+MAX_PACE: 07'25"/km
+AVG_SPEED_KMH: 6.50
+MAX_SPEED_KMH: 8.09
+AVG_CADENCE_SPM: 153
+MAX_CADENCE_SPM: 186
+STRIDE_CM: 70
+VERT_OSC_CM: 6.1
+VERT_RATIO_PCT: 9.7
+GROUND_CONTACT_MS: 287
+STEPS: 8689
+CALORIES: 591
+AVG_HR: 141
+MAX_HR: 169
+LOAD: 56
+=== END ===
+
+=== RECORD ===
+TYPE: CYCLING
+DATE: 2026-11-21
+TIME: 15:39
+SUBTYPE: 戶外騎乘
+DEVICE: Amazfit Bip 6
+DISTANCE_KM: 25.14
+TOTAL_TIME: 01:13:54
+ACTIVE_TIME: 01:06:05
+PAUSE_TIME: 07:49
+AVG_SPEED_KMH: 22.83
+MAX_SPEED_KMH: 36.36
+AVG_PACE: 02'37"/km
+MAX_PACE: 01'39"/km
+CALORIES: 727
+AVG_HR: 146
+MAX_HR: 177
+MIN_HR: 111
+AEROBIC_TE: 3.1
+ANAEROBIC_TE: 2.4
+LOAD: 95
+=== END ===
+
+=== RECORD ===
+TYPE: BODY_COMP
+DATE: 2026-11-02
+SOURCE: TANITA
+WEIGHT_KG: 85.1
+BODY_FAT_PCT: 30.0
+BODY_FAT_KG: 25.5
+FFM_KG: 59.6
+MUSCLE_KG: 56.5
+BMI: 30.2
+BMR_KCAL: 1944
+VISCERAL_FAT: 13
+=== END ===
+
+=== RECORD ===
+TYPE: RUNNING
+DATE: 2026-10-08
+TIME: 10:39
+SUBTYPE: 戶外跑
+LOCATION: 國立臺北科技大學學生運動場
+DEVICE: Amazfit Bip 6
+DISTANCE_KM: 2.15
+TOTAL_TIME: 00:14:50
+ACTIVE_TIME: 00:14:50
+AVG_PACE: 06'53"/km
+MAX_PACE: 04'48"/km
+AVG_CADENCE_SPM: 154
+MAX_CADENCE_SPM: 182
+STRIDE_CM: 94
+VERT_OSC_CM: 6.7
+VERT_RATIO_PCT: 7.2
+GROUND_CONTACT_MS: 281
+STEPS: 2280
+CALORIES: 243
+AVG_HR: 190
+MAX_HR: 207
+MIN_HR: 107
+AEROBIC_TE: 4.4
+ANAEROBIC_TE: 3.9
+LOAD: 221
+VO2MAX: 44
+=== END ===
+
+=== RECORD ===
+TYPE: BODY_COMP
+DATE: 2026-10-01
+TIME: 11:53
+SOURCE: InBody270
+WEIGHT_KG: 88.5
+BODY_FAT_PCT: 33.2
+BODY_FAT_KG: 29.4
+FFM_KG: 59.1
+SKELETAL_MUSCLE_KG: 33.6
+MUSCLE_KG: 55.5
+BMI: 31.2
+BMR_KCAL: 1646
+VFA_CM2: 123.2
+ECW_RATIO: 0.366
+SCORE: 67
+=== END ===
+
+=== RECORD ===
+TYPE: WEIGHT
+DATE: 2026-11-28
+TIME: 00:10:29
+WEIGHT_KG: 82.6
+BMI: 29.98
+=== END ===
+
+=== RECORD ===
+TYPE: WEIGHT
+DATE: 2026-11-28
+TIME: 22:22:00
+WEIGHT_KG: 83.1
+BMI: 30.16
+=== END ===
+
+=== RECORD ===
+TYPE: WEIGHT
+DATE: 2026-11-26
+TIME: 08:15:00
+WEIGHT_KG: 83.8
+=== END ===
+
+=== RECORD ===
+TYPE: WEIGHT
+DATE: 2026-11-24
+TIME: 08:05:00
+WEIGHT_KG: 84.3
+=== END ===
+
+=== RECORD ===
+TYPE: WEIGHT
+DATE: 2026-11-18
+TIME: 08:10:00
+WEIGHT_KG: 84.9
+=== END ===
+
+=== RECORD ===
+TYPE: WEIGHT
+DATE: 2026-11-12
+TIME: 08:20:00
+WEIGHT_KG: 85.6
+=== END ===
+  </script>
+
+  <script>
+    const TYPE_LABELS = {
+      STRENGTH: "重訓",
+      CYCLING: "騎車",
+      RUNNING: "跑步",
+      BODY_COMP: "體脂",
+      WEIGHT: "體重"
+    };
+
+    // 中英欄位對照表（可依需要擴充）
+    const FIELD_ALIASES = {
+      TYPE: "TYPE",
+      "類型": "TYPE",
+      "紀錄類型": "TYPE",
+      "類別": "TYPE",
+
+      DATE: "DATE",
+      "日期": "DATE",
+
+      TIME: "TIME",
+      "時間": "TIME",
+
+      SUBTYPE: "SUBTYPE",
+      "子類型": "SUBTYPE",
+      "運動類型": "SUBTYPE",
+      "項目": "SUBTYPE",
+
+      DEVICE: "DEVICE",
+      "裝置": "DEVICE",
+      "設備": "DEVICE",
+
+      LOCATION: "LOCATION",
+      "地點": "LOCATION",
+      "場地": "LOCATION",
+
+      DISTANCE_KM: "DISTANCE_KM",
+      "距離": "DISTANCE_KM",
+      "里程": "DISTANCE_KM",
+
+      TOTAL_TIME: "TOTAL_TIME",
+      "總用時": "TOTAL_TIME",
+      "總時間": "TOTAL_TIME",
+
+      ACTIVE_TIME: "ACTIVE_TIME",
+      "運動用時": "ACTIVE_TIME",
+      "有效時間": "ACTIVE_TIME",
+      "時長": "ACTIVE_TIME",
+
+      REST_TIME: "REST_TIME",
+      "休息用時": "REST_TIME",
+      "休息時間": "REST_TIME",
+
+      PAUSE_TIME: "PAUSE_TIME",
+      "暫停用時": "PAUSE_TIME",
+      "暫停時間": "PAUSE_TIME",
+
+      AVG_SPEED_KMH: "AVG_SPEED_KMH",
+      "平均速度": "AVG_SPEED_KMH",
+      "均速": "AVG_SPEED_KMH",
+
+      MAX_SPEED_KMH: "MAX_SPEED_KMH",
+      "最大速度": "MAX_SPEED_KMH",
+      "最高速度": "MAX_SPEED_KMH",
+
+      AVG_PACE: "AVG_PACE",
+      "平均配速": "AVG_PACE",
+      "均配速": "AVG_PACE",
+
+      MAX_PACE: "MAX_PACE",
+      "最大配速": "MAX_PACE",
+      "最快配速": "MAX_PACE",
+
+      CALORIES: "CALORIES",
+      "消耗": "CALORIES",
+      "熱量": "CALORIES",
+      "消耗熱量": "CALORIES",
+      "卡路里": "CALORIES",
+
+      AVG_HR: "AVG_HR",
+      "平均心率": "AVG_HR",
+      "均心": "AVG_HR",
+
+      MAX_HR: "MAX_HR",
+      "最高心率": "MAX_HR",
+      "最大心率": "MAX_HR",
+
+      MIN_HR: "MIN_HR",
+      "最低心率": "MIN_HR",
+      "最小心率": "MIN_HR",
+
+      AEROBIC_TE: "AEROBIC_TE",
+      "有氧 TE": "AEROBIC_TE",
+      "有氧TE": "AEROBIC_TE",
+
+      ANAEROBIC_TE: "ANAEROBIC_TE",
+      "無氧 TE": "ANAEROBIC_TE",
+      "無氧TE": "ANAEROBIC_TE",
+
+      LOAD: "LOAD",
+      "運動負荷": "LOAD",
+      "訓練負荷": "LOAD",
+      "負荷": "LOAD",
+
+      TOTAL_SETS: "TOTAL_SETS",
+      "總組數": "TOTAL_SETS",
+
+      NOTE: "NOTE",
+      "備註": "NOTE",
+      "說明": "NOTE",
+
+      WEIGHT_KG: "WEIGHT_KG",
+      "體重": "WEIGHT_KG",
+
+      BODY_FAT_PCT: "BODY_FAT_PCT",
+      "體脂率": "BODY_FAT_PCT",
+      "體脂": "BODY_FAT_PCT",
+
+      BODY_FAT_KG: "BODY_FAT_KG",
+      "體脂肪重": "BODY_FAT_KG",
+
+      SKELETAL_MUSCLE_KG: "SKELETAL_MUSCLE_KG",
+      "骨骼肌量": "SKELETAL_MUSCLE_KG",
+      "骨骼肌": "SKELETAL_MUSCLE_KG",
+
+      MUSCLE_KG: "MUSCLE_KG",
+      "肌肉量": "MUSCLE_KG",
+
+      FFM_KG: "FFM_KG",
+      "去脂體重": "FFM_KG",
+
+      BMI: "BMI",
+      "BMR_KCAL": "BMR_KCAL",
+      "基礎代謝": "BMR_KCAL",
+      "VISCERAL_FAT": "VISCERAL_FAT",
+      "內臟脂肪": "VISCERAL_FAT",
+      "VO2MAX": "VO2MAX",
+      "最大攝氧量": "VO2MAX",
+      "STEPS": "STEPS",
+      "步數": "STEPS",
+      "SOURCE": "SOURCE",
+      "來源": "SOURCE",
+      "SCORE": "SCORE",
+      "分數": "SCORE",
+      "TIMESTAMP": "TIMESTAMP",
+      "時間戳記": "TIMESTAMP"
+    };
+
+    const NUMERIC_CANONICAL_KEYS = new Set([
+      "DISTANCE_KM", "AVG_SPEED_KMH", "MAX_SPEED_KMH",
+      "CALORIES", "AVG_HR", "MAX_HR", "MIN_HR",
+      "AEROBIC_TE", "ANAEROBIC_TE", "LOAD", "TOTAL_SETS",
+      "WEIGHT_KG", "BODY_FAT_PCT", "BODY_FAT_KG",
+      "SKELETAL_MUSCLE_KG", "MUSCLE_KG", "FFM_KG",
+      "BMI", "BMR_KCAL", "VISCERAL_FAT", "VO2MAX", "STEPS", "SCORE"
+    ]);
+
+    let records = [];
+    let currentYear = 2026;
+    let currentMonth = 10;
+    let selectedDate = null;
+    let activeType = "ALL_NON_WEIGHT";
+    let weightSecondLayerOpen = false;
+    let weeklySettingsOpen = false;
+    let wrMode = "MONTH"; // WEEK | MONTH | YEAR
+    let wrPeriodOffset = 0; // 0 = 最新區間，-1 = 上一段，+1 = 下一段
+    let pendingMergeState = null;
+
+    // 每週平均折線圖設定（可自訂開始日期與月份顯示間隔）
+    let weeklyChartStartDate = ""; // "" 表示從最早一筆開始
+    let monthLabelInterval = 1; // 1 = 每個月顯示；2 = 每 2 個月顯示；3 = 每 3 個月顯示
+
+    // 儲存每張圖目前拖移／選中的索引，重繪時可維持游標位置
+    let activeRangeIdx = null;
+    let activeWeeklyIdx = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toastMsg");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function inferTypeFromText(rawType, rawSubtype, bodyText) {
+      const t = (rawType || "").trim().toUpperCase();
+      if (["STRENGTH", "CYCLING", "RUNNING", "BODY_COMP", "WEIGHT"].includes(t)) return t;
+
+      const combined = `${rawType || ""} ${rawSubtype || ""} ${bodyText || ""}`;
+      if (t.includes("重訓") || t.includes("力量") || combined.includes("重訓") || combined.includes("力量訓練") || bodyText.includes("SETS:")) {
+        return "STRENGTH";
+      }
+      if (t.includes("騎") || t.includes("自行車") || t.includes("腳踏車") || combined.includes("騎乘") || combined.includes("騎車") || combined.includes("腳踏車")) {
+        return "CYCLING";
+      }
+      if (t.includes("跑") || combined.includes("跑步") || combined.includes("戶外跑") || combined.includes("跑步機")) {
+        return "RUNNING";
+      }
+      if (t.includes("體脂") || t.includes("身體組成") || combined.includes("體脂率") || combined.includes("骨骼肌")) {
+        return "BODY_COMP";
+      }
+      if (t.includes("體重")) {
+        return "WEIGHT";
+      }
+      return "STRENGTH";
+    }
+
+    function sanitizeFieldValue(canonicalKey, rawVal) {
+      let val = (rawVal || "").trim();
+      if (canonicalKey === "DATE") {
+        const m = val.match(/(\d{4}[-/.]\d{1,2}[-/.]\d{1,2})/);
+        if (m) {
+          const parts = m[1].split(/[-/.]/);
+          return `${parts[0]}-${parts[1].padStart(2, "0")}-${parts[2].padStart(2, "0")}`;
+        }
+      }
+      if (NUMERIC_CANONICAL_KEYS.has(canonicalKey)) {
+        const numMatch = val.match(/-?\d+(?:\.\d+)?/);
+        if (numMatch) return numMatch[0];
+      }
+      return val;
+    }
+
+    function parseRecords(rawText) {
+      // 支援 === END === 與 === END_RECORD === 兩種結束標記
+      const normalized = rawText.replace(/===\s*END_RECORD\s*===/g, "=== END ===");
+      const blocks = normalized.split("=== RECORD ===").slice(1);
+      const parsed = [];
+
+      blocks.forEach((block, idx) => {
+        const body = block.split("=== END ===")[0].trim();
+        if (!body) return;
+
+        const lines = body.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const rec = {
+          id: idx + 1,
+          rawBlock: "=== RECORD ===\n" + body + "\n=== END ===",
+          fields: {},
+          sets: [],
+          extraBlocks: []
+        };
+
+        let mode = "FIELDS"; // FIELDS | SETS | EXTRA
+        let currentExtraTitle = "";
+        let currentExtraLines = [];
+
+        const flushExtra = () => {
+          if (currentExtraTitle || currentExtraLines.length > 0) {
+            rec.extraBlocks.push({
+              title: currentExtraTitle || "附加明細",
+              content: currentExtraLines.join("\n")
+            });
+            currentExtraTitle = "";
+            currentExtraLines = [];
+          }
+        };
+
+        for (const line of lines) {
+          if (line === "SETS:") {
+            flushExtra();
+            mode = "SETS";
+            continue;
+          }
+
+          if (mode === "SETS" && line.startsWith("-")) {
+            const parts = line.slice(1).split("|").map(s => s.trim());
+            if (parts.length >= 4) {
+              const reps = parseFloat(parts[2].match(/-?\d+(?:\.\d+)?/)?.[0] || "0") || 0;
+              const weight = parseFloat(parts[3].match(/-?\d+(?:\.\d+)?/)?.[0] || "0") || 0;
+              rec.sets.push({
+                group: parts[0],
+                exercise: parts[1],
+                reps,
+                weight,
+                volume: reps * weight
+              });
+            }
+            continue;
+          }
+
+          const colonIdx = line.indexOf(":");
+          const afterColon = colonIdx > -1 ? line.slice(colonIdx + 1).trim() : "";
+
+          // 偵測像「心率區間:」這類沒有行內值的子區塊標題
+          if (colonIdx > -1 && afterColon === "") {
+            flushExtra();
+            mode = "EXTRA";
+            currentExtraTitle = line.slice(0, colonIdx).trim();
+            continue;
+          }
+
+          if (mode === "EXTRA" && line.startsWith("-")) {
+            currentExtraLines.push(line);
+            continue;
+          }
+
+          if (colonIdx > -1) {
+            flushExtra();
+            mode = "FIELDS";
+            const rawKey = line.slice(0, colonIdx).trim();
+            const canonicalKey = FIELD_ALIASES[rawKey] || FIELD_ALIASES[rawKey.toUpperCase()] || rawKey;
+            rec.fields[canonicalKey] = sanitizeFieldValue(canonicalKey, afterColon);
+          } else if (mode === "EXTRA") {
+            currentExtraLines.push(line);
+          }
+        }
+        flushExtra();
+
+        rec.type = inferTypeFromText(rec.fields.TYPE, rec.fields.SUBTYPE, body);
+        rec.fields.TYPE = rec.type;
+        rec.date = rec.fields.DATE || "1970-01-01";
+        rec.time = rec.fields.TIME || "";
+
+        if (rec.type === "STRENGTH") {
+          rec.totalVolume = rec.sets.reduce((acc, s) => acc + s.volume, 0);
+        }
+        parsed.push(rec);
+      });
+
+      return parsed;
+    }
+
+    function getWeightEntries() {
+      return records
+        .filter(r => r.type === "WEIGHT" && r.fields.WEIGHT_KG !== undefined)
+        .map(r => ({
+          date: r.date,
+          time: r.time || "00:00:00",
+          weight: parseFloat(r.fields.WEIGHT_KG),
+          rec: r
+        }))
+        .filter(e => !isNaN(e.weight))
+        .sort((a, b) => (a.date + " " + a.time).localeCompare(b.date + " " + b.time));
+    }
+
+    function getWeekKeyAndLabel(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      const dayOfWeek = (dt.getDay() + 6) % 7;
+      const monday = new Date(y, m - 1, d - dayOfWeek);
+      const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+      const fmt = (x) => `${x.getMonth() + 1}/${x.getDate()}`;
+      const key = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, "0")}-${String(monday.getDate()).padStart(2, "0")}`;
+      return {
+        key,
+        label: `${fmt(monday)}-${fmt(sunday)}`,
+        year: monday.getFullYear(),
+        month: monday.getMonth() + 1,
+        monthLabel: `${monday.getMonth() + 1}月`,
+        monthIndex: monday.getFullYear() * 12 + monday.getMonth()
+      };
+    }
+
+    function getWeeklyAverages(entries) {
+      const filteredEntries = weeklyChartStartDate
+        ? entries.filter(e => e.date >= weeklyChartStartDate)
+        : entries;
+
+      const map = new Map();
+      filteredEntries.forEach(e => {
+        const wk = getWeekKeyAndLabel(e.date);
+        if (!map.has(wk.key)) {
+          map.set(wk.key, {
+            key: wk.key,
+            label: wk.label,
+            year: wk.year,
+            month: wk.month,
+            monthLabel: wk.monthLabel,
+            monthIndex: wk.monthIndex,
+            sum: 0,
+            count: 0,
+            min: e.weight,
+            max: e.weight
+          });
+        }
+        const item = map.get(wk.key);
+        item.sum += e.weight;
+        item.count += 1;
+        item.min = Math.min(item.min, e.weight);
+        item.max = Math.max(item.max, e.weight);
+      });
+      return [...map.values()]
+        .sort((a, b) => a.key.localeCompare(b.key))
+        .map(w => ({ ...w, avg: Number((w.sum / w.count).toFixed(2)) }));
+    }
+
+    function getRangeBuckets(entries, mode) {
+      if (!entries.length) return [];
+      const latestDateStr = entries[entries.length - 1].date;
+
+      if (mode === "WEEK") {
+        const baseMon = getMondayOfDateStr(latestDateStr);
+        const targetMon = new Date(baseMon.getFullYear(), baseMon.getMonth(), baseMon.getDate() + wrPeriodOffset * 7);
+        const byDate = new Map();
+        entries.forEach(e => {
+          if (!byDate.has(e.date)) byDate.set(e.date, []);
+          byDate.get(e.date).push(e.weight);
+        });
+        const dayNames = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"];
+        const out = [];
+        for (let i = 0; i < 7; i++) {
+          const cur = new Date(targetMon.getFullYear(), targetMon.getMonth(), targetMon.getDate() + i);
+          const ymd = formatDateObj(cur);
+          const vals = byDate.get(ymd) || [];
+          if (vals.length > 0) {
+            const min = Math.min(...vals);
+            const max = Math.max(...vals);
+            const avg = Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2));
+            out.push({
+              label: `${cur.getMonth() + 1}月`,
+              dayLabel: dayNames[i],
+              fullLabel: ymd,
+              min, max, avg,
+              count: vals.length,
+              empty: false
+            });
+          } else {
+            out.push({
+              label: `${cur.getMonth() + 1}月`,
+              dayLabel: dayNames[i],
+              fullLabel: ymd,
+              min: null, max: null, avg: null,
+              count: 0,
+              empty: true
+            });
+          }
+        }
+        const sun = new Date(targetMon.getFullYear(), targetMon.getMonth(), targetMon.getDate() + 6);
+        document.getElementById("wrPeriodBadge").textContent = `${formatDateObj(targetMon)} ~ ${formatDateObj(sun)}`;
+        return out;
+      }
+
+      if (mode === "MONTH") {
+        const [ly, lm] = latestDateStr.split("-").map(Number);
+        const shifted = new Date(ly, (lm - 1) + wrPeriodOffset, 1);
+        const sy = shifted.getFullYear();
+        const sm = shifted.getMonth() + 1;
+        const targetPrefix = `${sy}-${String(sm).padStart(2, "0")}`;
+        document.getElementById("wrPeriodBadge").textContent = `${sy}年 ${sm}月`;
+
+        const monthEntries = entries.filter(e => e.date.startsWith(targetPrefix));
+        const byDay = new Map();
+        monthEntries.forEach(e => {
+          if (!byDay.has(e.date)) byDay.set(e.date, []);
+          byDay.get(e.date).push(e.weight);
+        });
+        const daysInTargetMonth = new Date(sy, sm, 0).getDate();
+        const monthBuckets = [];
+        for (let dNum = 1; dNum <= daysInTargetMonth; dNum++) {
+          const d = `${targetPrefix}-${String(dNum).padStart(2, "0")}`;
+          const vals = byDay.get(d) || [];
+          if (vals.length > 0) {
+            const min = Math.min(...vals);
+            const max = Math.max(...vals);
+            const avg = Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2));
+            monthBuckets.push({
+              label: `${sm}月`,
+              dayLabel: `${sm}/${dNum}`,
+              fullLabel: d,
+              min, max, avg,
+              count: vals.length,
+              empty: false
+            });
+          } else {
+            monthBuckets.push({
+              label: `${sm}月`,
+              dayLabel: `${sm}/${dNum}`,
+              fullLabel: d,
+              min: null, max: null, avg: null,
+              count: 0,
+              empty: true
+            });
+          }
+        }
+        return monthBuckets;
+      }
+
+      const [ly] = latestDateStr.split("-").map(Number);
+      const targetYear = ly + wrPeriodOffset;
+      document.getElementById("wrPeriodBadge").textContent = `${targetYear}年`;
+      const yearEntries = entries.filter(e => e.date.startsWith(`${targetYear}-`));
+      const byMonth = new Map();
+      yearEntries.forEach(e => {
+        const ym = e.date.slice(0, 7);
+        if (!byMonth.has(ym)) byMonth.set(ym, []);
+        byMonth.get(ym).push(e.weight);
+      });
+      return [...byMonth.keys()].sort().map(ym => {
+        const vals = byMonth.get(ym);
+        const min = Math.min(...vals);
+        const max = Math.max(...vals);
+        const avg = Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2));
+        const mNum = Number(ym.slice(5, 7));
+        return {
+          label: `${mNum}月`,
+          dayLabel: `${mNum}月`,
+          fullLabel: ym,
+          min, max, avg,
+          count: vals.length
+        };
+      });
+    }
+
+    function getMondayOfDateStr(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      const diff = (dt.getDay() + 6) % 7;
+      return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - diff);
+    }
+
+    function formatDateObj(dt) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, "0");
+      const d = String(dt.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function shiftWeightPeriod(delta) {
+      wrPeriodOffset += delta;
+      activeRangeIdx = null;
+      renderWeightReport();
+    }
+
+    function openWeightSecondLayer() {
+      weightSecondLayerOpen = true;
+      document.getElementById("weightSecondLayer").classList.add("open");
+      document.body.style.overflow = "hidden";
+      requestAnimationFrame(() => renderWeightReport());
+    }
+
+    function closeWeightSecondLayer() {
+      closeWeeklyChartSettings();
+      weightSecondLayerOpen = false;
+      document.getElementById("weightSecondLayer").classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    function openWeeklyChartSettings() {
+      const entries = getWeightEntries();
+      const earliestDate = entries.length ? entries[0].date : "2026-01-01";
+      const startInput = document.getElementById("cfgWeeklyStartDate");
+      startInput.value = weeklyChartStartDate || earliestDate;
+      document.getElementById("cfgMonthInterval").value = String(monthLabelInterval);
+      weeklySettingsOpen = true;
+      document.getElementById("weeklyChartSettingsLayer").classList.add("open");
+    }
+
+    function closeWeeklyChartSettings() {
+      weeklySettingsOpen = false;
+      document.getElementById("weeklyChartSettingsLayer").classList.remove("open");
+    }
+
+    function renderWeightReport() {
+      if (!weightSecondLayerOpen) return;
+
+      const entries = getWeightEntries();
+      const buckets = getRangeBuckets(entries, wrMode);
+      const weeklyAvg = getWeeklyAverages(entries);
+
+      if (entries.length === 0) {
+        document.getElementById("wrRangeVal").textContent = "尚無體重資料";
+        document.getElementById("wrRangeSub").textContent = "請先貼上 WEIGHT / 體重紀錄或匯入體重 CSV";
+        document.getElementById("wrStatsCard").innerHTML = "";
+        return;
+      }
+
+      if (activeRangeIdx === null || activeRangeIdx >= buckets.length) {
+        activeRangeIdx = buckets.length ? buckets.length - 1 : null;
+      }
+      if (activeWeeklyIdx === null || activeWeeklyIdx >= weeklyAvg.length) {
+        activeWeeklyIdx = weeklyAvg.length ? weeklyAvg.length - 1 : null;
+      }
+
+      const allVals = entries.map(e => e.weight);
+      const periodVals = buckets.filter(b => !b.empty && b.min !== null).flatMap(b => [b.min, b.max]);
+      const pMax = periodVals.length ? Math.max(...periodVals) : Math.max(...allVals);
+      const pMin = periodVals.length ? Math.min(...periodVals) : Math.min(...allVals);
+      const nonEmptyBuckets = buckets.filter(b => !b.empty && b.avg !== null);
+      const pAvg = nonEmptyBuckets.length
+        ? (nonEmptyBuckets.reduce((s, b) => s + b.avg, 0) / nonEmptyBuckets.length).toFixed(2)
+        : (allVals.reduce((s, v) => s + v, 0) / allVals.length).toFixed(2);
+
+      const modeNames = { WEEK: "近 7 天", MONTH: "本月", YEAR: "年度" };
+      document.getElementById("wrRangeChartLabel").textContent = `${modeNames[wrMode]}體重區間圖（按住左右拖移看數值）`;
+      document.getElementById("wrRangeVal").textContent = `${pMax.toFixed(2)}-${pMin.toFixed(2)} 公斤`;
+      document.getElementById("wrRangeSub").textContent =
+        buckets.length > 0 ? `${buckets[0].fullLabel} 至 ${buckets[buckets.length - 1].fullLabel}` : "";
+
+      const filterSummaryEl = document.getElementById("wrWeeklyFilterSummary");
+      const startText = weeklyChartStartDate ? `起自 ${weeklyChartStartDate}` : "全部起點";
+      filterSummaryEl.innerHTML = `<span class="wr-filter-pill">${startText} · 月份間隔 ${monthLabelInterval} 個月 · 共 ${weeklyAvg.length} 週</span>`;
+
+      document.getElementById("wrStatsCard").innerHTML = `
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:#cbd5e1;">${modeNames[wrMode]}統計</div>
+        <div class="wr-stat-row"><span class="k">平均</span><span class="v">${pAvg} 公斤</span></div>
+        <div class="wr-stat-row"><span class="k">最高</span><span class="v">${pMax.toFixed(2)} 公斤</span></div>
+        <div class="wr-stat-row"><span class="k">最低</span><span class="v">${pMin.toFixed(2)} 公斤</span></div>
+      `;
+
+      drawInteractiveRangeChart("wrRangeCanvas", buckets, "wrHoverReadout");
+      drawInteractiveWeeklyLine("wrWeeklyLineCanvas", weeklyAvg, "wrWeeklyReadout");
+    }
+
+    function drawInteractiveRangeChart(canvasId, buckets, readoutId) {
+      const canvas = document.getElementById(canvasId);
+      const readoutEl = document.getElementById(readoutId);
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width || 560;
+      const h = rect.height || 215;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+
+      const padL = 12, padR = 46, padT = 16, padB = 30;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const validBuckets = buckets.filter(b => !b.empty && b.min !== null);
+      let minY = validBuckets.length ? Math.floor(Math.min(...validBuckets.map(b => b.min)) - 0.8) : 80;
+      let maxY = validBuckets.length ? Math.ceil(Math.max(...validBuckets.map(b => b.max)) + 0.8) : 90;
+      if (maxY - minY < 2) { maxY += 1; minY -= 1; }
+
+      const toY = (val) => padT + plotH - ((val - minY) / (maxY - minY)) * plotH;
+      const stepX = buckets.length > 0 ? plotW / buckets.length : 1;
+
+      function formatBucketReadout(b) {
+        if (!b) return "";
+        const dateTag = b.dayLabel && b.dayLabel !== b.label ? `${b.fullLabel}（${b.label}）` : b.fullLabel;
+        if (b.empty || b.avg === null) return `${dateTag}：無數據`;
+        return `${dateTag}：均 ${b.avg.toFixed(2)} kg（${b.min.toFixed(2)}-${b.max.toFixed(2)}）`;
+      }
+
+      function renderFrame(selectedIndex) {
+        const ctx = canvas.getContext("2d");
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+
+        if (!buckets.length) {
+          ctx.fillStyle = "#98a2b3";
+          ctx.font = "13px sans-serif";
+          ctx.fillText("此區間目前沒有體重紀錄", 20, h / 2);
+          readoutEl.textContent = "";
+          ctx.restore();
+          return;
+        }
+
+        ctx.strokeStyle = "#262c38";
+        ctx.lineWidth = 1;
+        ctx.fillStyle = "#98a2b3";
+        ctx.font = "11px sans-serif";
+        const ticks = 4;
+        for (let i = 0; i <= ticks; i++) {
+          const val = minY + ((maxY - minY) * i) / ticks;
+          const y = toY(val);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(w - padR, y);
+          ctx.stroke();
+          ctx.fillText(val.toFixed(1), w - padR + 6, y + 4);
+        }
+
+        const barW = Math.min(18, Math.max(6, stepX * 0.42));
+        const centers = [];
+        const shownMonths = new Set();
+
+        buckets.forEach((b, i) => {
+          const cx = padL + stepX * (i + 0.5);
+          centers.push(cx);
+          if (!b.empty && b.avg !== null) {
+            const yTop = toY(b.max);
+            const yBot = toY(b.min);
+            const yAvg = toY(b.avg);
+            const boxH = Math.max(5, yBot - yTop);
+            const isFocus = i === selectedIndex;
+
+            ctx.fillStyle = isFocus ? "#34d399" : "#10b981";
+            ctx.beginPath();
+            ctx.roundRect(cx - barW / 2, yTop, barW, boxH, 4);
+            ctx.fill();
+
+            ctx.strokeStyle = isFocus ? "#ffffff" : "#a7f3d0";
+            ctx.lineWidth = isFocus ? 2.4 : 1.8;
+            ctx.beginPath();
+            ctx.moveTo(cx - barW / 2 - 2, yAvg);
+            ctx.lineTo(cx + barW / 2 + 2, yAvg);
+            ctx.stroke();
+          }
+
+          if (!shownMonths.has(b.label)) {
+            shownMonths.add(b.label);
+            ctx.fillStyle = "#98a2b3";
+            ctx.font = "11px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(b.label, cx, h - 8);
+            ctx.textAlign = "left";
+          }
+        });
+
+        if (selectedIndex !== null && selectedIndex >= 0 && selectedIndex < centers.length) {
+          const fx = centers[selectedIndex];
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = "rgba(167, 243, 208, 0.75)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(fx, padT);
+          ctx.lineTo(fx, padT + plotH);
+          ctx.stroke();
+          ctx.restore();
+          readoutEl.textContent = formatBucketReadout(buckets[selectedIndex]);
+        }
+
+        ctx.restore();
+      }
+
+      renderFrame(activeRangeIdx);
+
+      let isDragging = false;
+      function pickIndexByClientX(clientX) {
+        if (!buckets.length) return;
+        const r = canvas.getBoundingClientRect();
+        const x = Math.max(padL, Math.min(w - padR, clientX - r.left));
+        const rawIdx = Math.floor((x - padL) / stepX);
+        const idx = Math.max(0, Math.min(buckets.length - 1, rawIdx));
+        activeRangeIdx = idx;
+        renderFrame(idx);
+      }
+
+      canvas.onpointerdown = (ev) => {
+        if (!buckets.length) return;
+        isDragging = true;
+        canvas.setPointerCapture(ev.pointerId);
+        pickIndexByClientX(ev.clientX);
+      };
+      canvas.onpointermove = (ev) => {
+        if (!isDragging) return;
+        pickIndexByClientX(ev.clientX);
+      };
+      canvas.onpointerup = (ev) => {
+        if (!isDragging) return;
+        isDragging = false;
+        try { canvas.releasePointerCapture(ev.pointerId); } catch (_) {}
+      };
+      canvas.onpointercancel = () => {
+        isDragging = false;
+      };
+    }
+
+    function drawInteractiveWeeklyLine(canvasId, weeklyList, readoutId) {
+      const canvas = document.getElementById(canvasId);
+      const readoutEl = document.getElementById(readoutId);
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width || 560;
+      const h = rect.height || 215;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+
+      // 底部預留兩層橫軸空間：上方畫「月」，下方畫「年」
+      const padL = 12, padR = 46, padT = 16, padB = 42;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const avgs = weeklyList.map(x => x.avg);
+      let minY = avgs.length ? Math.floor(Math.min(...avgs) - 0.6) : 80;
+      let maxY = avgs.length ? Math.ceil(Math.max(...avgs) + 0.6) : 90;
+      if (maxY - minY < 1.5) { maxY += 0.8; minY -= 0.8; }
+
+      const toY = (val) => padT + plotH - ((val - minY) / (maxY - minY)) * plotH;
+      const stepX = weeklyList.length > 1 ? plotW / (weeklyList.length - 1) : 0;
+
+      const pts = weeklyList.map((wk, i) => ({
+        x: weeklyList.length > 1 ? padL + i * stepX : padL + plotW / 2,
+        y: toY(wk.avg),
+        wk,
+        index: i
+      }));
+
+      function renderFrame(selectedIndex) {
+        const ctx = canvas.getContext("2d");
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+
+        if (!pts.length) {
+          ctx.fillStyle = "#98a2b3";
+          ctx.font = "13px sans-serif";
+          ctx.fillText("此日期區間目前沒有每週體重平均資料", 20, h / 2);
+          readoutEl.textContent = "";
+          ctx.restore();
+          return;
+        }
+
+        // 水平格線與右側刻度
+        ctx.strokeStyle = "#262c38";
+        ctx.lineWidth = 1;
+        ctx.fillStyle = "#98a2b3";
+        ctx.font = "11px sans-serif";
+        const ticks = 4;
+        for (let i = 0; i <= ticks; i++) {
+          const val = minY + ((maxY - minY) * i) / ticks;
+          const y = toY(val);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(w - padR, y);
+          ctx.stroke();
+          ctx.fillText(val.toFixed(1), w - padR + 6, y + 4);
+        }
+
+        // 純折線（去掉原本密集的大圓點）
+        ctx.strokeStyle = "#06b6d4";
+        ctx.lineWidth = 2.4;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.stroke();
+
+        // 橫軸第 1 層：自訂間隔的「月份」
+        const interval = Math.max(1, parseInt(monthLabelInterval, 10) || 1);
+        const baseMonthIndex = pts[0].wk.monthIndex;
+        const shownMonthKeys = new Set();
+        const monthY = h - 22;
+
+        pts.forEach((p) => {
+          const diffMonths = p.wk.monthIndex - baseMonthIndex;
+          const mKey = `${p.wk.year}-${p.wk.month}`;
+          if (diffMonths >= 0 && diffMonths % interval === 0 && !shownMonthKeys.has(mKey)) {
+            shownMonthKeys.add(mKey);
+            ctx.fillStyle = "#cbd5e1";
+            ctx.font = "11px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(p.wk.monthLabel, p.x, monthY);
+            ctx.textAlign = "left";
+          }
+        });
+
+        // 橫軸第 2 層：在月份下方顯示「年份」
+        const yearGroups = [];
+        pts.forEach((p) => {
+          const last = yearGroups[yearGroups.length - 1];
+          if (!last || last.year !== p.wk.year) {
+            yearGroups.push({ year: p.wk.year, startX: p.x, endX: p.x });
+          } else {
+            last.endX = p.x;
+          }
+        });
+
+        const yearY = h - 6;
+        yearGroups.forEach((yg) => {
+          const midX = (yg.startX + yg.endX) / 2;
+          ctx.fillStyle = "#98a2b3";
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`${yg.year}年`, midX, yearY);
+          ctx.textAlign = "left";
+        });
+
+        // 拖移／選中時畫垂直游標線與單一焦點小圈
+        if (selectedIndex !== null && selectedIndex >= 0 && selectedIndex < pts.length) {
+          const target = pts[selectedIndex];
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = "rgba(103, 232, 249, 0.7)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(target.x, padT);
+          ctx.lineTo(target.x, padT + plotH);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = "#22d3ee";
+          ctx.beginPath();
+          ctx.arc(target.x, target.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#0f1115";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          readoutEl.textContent = `${target.wk.year}/${target.wk.label}（${target.wk.monthLabel}）均重 ${target.wk.avg.toFixed(2)} kg`;
+        }
+
+        ctx.restore();
+      }
+
+      renderFrame(activeWeeklyIdx);
+
+      let isDragging = false;
+      function pickIndexByClientX(clientX) {
+        if (!pts.length) return;
+        const r = canvas.getBoundingClientRect();
+        const x = Math.max(padL, Math.min(w - padR, clientX - r.left));
+        let nearestIdx = 0;
+        let minDist = Infinity;
+        pts.forEach((p, idx) => {
+          const dist = Math.abs(x - p.x);
+          if (dist < minDist) {
+            minDist = dist;
+            nearestIdx = idx;
+          }
+        });
+        activeWeeklyIdx = nearestIdx;
+        renderFrame(nearestIdx);
+      }
+
+      canvas.onpointerdown = (ev) => {
+        if (!pts.length) return;
+        isDragging = true;
+        canvas.setPointerCapture(ev.pointerId);
+        pickIndexByClientX(ev.clientX);
+      };
+      canvas.onpointermove = (ev) => {
+        if (!isDragging) return;
+        pickIndexByClientX(ev.clientX);
+      };
+      canvas.onpointerup = (ev) => {
+        if (!isDragging) return;
+        isDragging = false;
+        try { canvas.releasePointerCapture(ev.pointerId); } catch (_) {}
+      };
+      canvas.onpointercancel = () => {
+        isDragging = false;
+      };
+    }
+
+    function findDuplicateMatch(newRec, existingList) {
+      for (let i = 0; i < existingList.length; i++) {
+        const oldRec = existingList[i];
+        if (oldRec.type !== newRec.type || oldRec.date !== newRec.date) continue;
+
+        if (newRec.fields.TIMESTAMP && oldRec.fields.TIMESTAMP && newRec.fields.TIMESTAMP === oldRec.fields.TIMESTAMP) {
+          return { index: i, oldRec, reason: `時間戳記完全相同（${newRec.fields.TIMESTAMP}）` };
+        }
+        if (newRec.time && oldRec.time && newRec.time.slice(0, 5) === oldRec.time.slice(0, 5)) {
+          return { index: i, oldRec, reason: `相同類型（${TYPE_LABELS[newRec.type] || newRec.type}）、相同日期（${newRec.date}）且時間相同（${newRec.time}）` };
+        }
+        if (!newRec.time || !oldRec.time) {
+          const sameWeight = newRec.fields.WEIGHT_KG && oldRec.fields.WEIGHT_KG && newRec.fields.WEIGHT_KG === oldRec.fields.WEIGHT_KG;
+          const sameDist = newRec.fields.DISTANCE_KM && oldRec.fields.DISTANCE_KM && newRec.fields.DISTANCE_KM === oldRec.fields.DISTANCE_KM;
+          if (sameWeight || sameDist || (!newRec.time && !oldRec.time)) {
+            return { index: i, oldRec, reason: `相同類型（${TYPE_LABELS[newRec.type] || newRec.type}）且同日（${newRec.date}）已有紀錄` };
+          }
+        }
+      }
+      return null;
+    }
+
+    const STORAGE_KEY = "fitness_tracker_v5_records_text_v1";
+
+    function syncRecordsToDomAndStorage(finalList, saveToLocal = true) {
+      finalList.sort((a, b) => (b.date + " " + b.time).localeCompare(a.date + " " + a.time));
+      finalList.forEach((r, idx) => r.id = idx + 1);
+      records = finalList;
+
+      const combinedText = records.map(r => r.rawBlock).join("\n\n");
+      document.getElementById("workout-data").textContent = "\n" + combinedText + "\n";
+      document.getElementById("storedTextView").value = combinedText;
+      document.getElementById("savedCountBadge").textContent = records.length;
+
+      if (saveToLocal) {
+        try {
+          localStorage.setItem(STORAGE_KEY, combinedText);
+        } catch (err) {
+          console.warn("localStorage 儲存失敗：", err);
+        }
+      }
+      renderAll();
+    }
+
+    function commitRecords(finalList) {
+      syncRecordsToDomAndStorage(finalList, true);
+    }
+
+    function processIncomingRecords(incomingList) {
+      if (incomingList.length === 0) {
+        showToast("沒有偵測到有效的 === RECORD === 區塊，請檢查格式。");
+        return;
+      }
+
+      const workingList = [...records];
+      const cleanAdditions = [];
+      const duplicates = [];
+
+      incomingList.forEach(item => {
+        const match = findDuplicateMatch(item, workingList);
+        if (match) {
+          duplicates.push({ incoming: item, existingIndex: match.index, existing: match.oldRec, reason: match.reason });
+        } else {
+          cleanAdditions.push(item);
+        }
+      });
+
+      if (duplicates.length === 0) {
+        commitRecords([...workingList, ...cleanAdditions]);
+        document.getElementById("newRecordInput").value = "";
+        showToast(`已成功新增 ${cleanAdditions.length} 筆紀錄！`);
+        return;
+      }
+
+      pendingMergeState = { workingList, cleanAdditions, duplicates };
+      openDuplicateModal();
+    }
+
+    function openDuplicateModal() {
+      const container = document.getElementById("duplicateListContainer");
+      const { duplicates, cleanAdditions } = pendingMergeState;
+
+      let intro = cleanAdditions.length > 0
+        ? `<div style="font-size:12px;color:#86efac;margin-bottom:10px;">另外有 ${cleanAdditions.length} 筆不重複的新紀錄將會自動加入。</div>`
+        : "";
+
+      container.innerHTML = intro + duplicates.map((d, idx) => `
+        <div class="dup-card">
+          <div class="dup-reason">重複項目 #${idx + 1}：${d.reason}</div>
+          <div class="dup-compare">
+            <div>
+              <div class="dup-box-title">原本已儲存的紀錄</div>
+              <div class="dup-box">${escapeHtml(d.existing.rawBlock)}</div>
+            </div>
+            <div>
+              <div class="dup-box-title">這次新輸入的紀錄</div>
+              <div class="dup-box">${escapeHtml(d.incoming.rawBlock)}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;">
+            <label><input type="radio" name="dupAction_${idx}" value="skip" checked /> 略過新輸入（保留原本）</label>
+            <label><input type="radio" name="dupAction_${idx}" value="replace" /> 用新輸入覆蓋原本</label>
+            <label><input type="radio" name="dupAction_${idx}" value="keep_both" /> 兩筆都保留</label>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("duplicateModal").classList.add("open");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function getRecordHeadline(rec) {
+      const f = rec.fields;
+      if (rec.type === "STRENGTH") return `力量訓練（${rec.sets.length} 組已記／總計 ${f.TOTAL_SETS || rec.sets.length} 組）`;
+      if (rec.type === "CYCLING") return `${f.SUBTYPE || "騎車"} ${f.DISTANCE_KM ? f.DISTANCE_KM + " km" : ""}`;
+      if (rec.type === "RUNNING") return `${f.SUBTYPE || "跑步"} ${f.DISTANCE_KM ? f.DISTANCE_KM + " km" : ""}`;
+      if (rec.type === "BODY_COMP") return `身體組成（${f.SOURCE || "測量"}）`;
+      if (rec.type === "WEIGHT") return `體重紀錄`;
+      return rec.type;
+    }
+
+    function getRecordSubline(rec) {
+      const f = rec.fields;
+      const parts = [];
+      if (rec.type === "STRENGTH") {
+        if (f.ACTIVE_TIME) parts.push(`時長 ${f.ACTIVE_TIME}`);
+        if (f.CALORIES) parts.push(`消耗 ${f.CALORIES} kcal`);
+        if (f.AVG_HR) parts.push(`均心 ${f.AVG_HR}`);
+        if (f.LOAD) parts.push(`負荷 ${f.LOAD}`);
+      } else if (rec.type === "CYCLING" || rec.type === "RUNNING") {
+        if (f.ACTIVE_TIME) parts.push(`用時 ${f.ACTIVE_TIME}`);
+        if (f.AVG_PACE) parts.push(`均配速 ${f.AVG_PACE}`);
+        if (f.AVG_SPEED_KMH) parts.push(`均速 ${f.AVG_SPEED_KMH} km/h`);
+        if (f.AVG_HR) parts.push(`均心 ${f.AVG_HR}`);
+        if (f.CALORIES) parts.push(`消耗 ${f.CALORIES} kcal`);
+      } else if (rec.type === "BODY_COMP") {
+        if (f.WEIGHT_KG) parts.push(`體重 ${f.WEIGHT_KG} kg`);
+        if (f.BODY_FAT_PCT) parts.push(`體脂 ${f.BODY_FAT_PCT}%`);
+        if (f.SKELETAL_MUSCLE_KG) parts.push(`骨骼肌 ${f.SKELETAL_MUSCLE_KG} kg`);
+      } else if (rec.type === "WEIGHT") {
+        if (f.WEIGHT_KG) parts.push(`${f.WEIGHT_KG} kg`);
+        if (f.BMI) parts.push(`BMI ${Number(f.BMI).toFixed(1)}`);
+      }
+      return parts.join(" · ");
+    }
+
+    function getRecordRightMetric(rec) {
+      const f = rec.fields;
+      if (rec.type === "STRENGTH") return `${rec.totalVolume.toLocaleString()} kg`;
+      if (rec.type === "CYCLING" || rec.type === "RUNNING") return f.DISTANCE_KM ? `${f.DISTANCE_KM} km` : (f.CALORIES ? `${f.CALORIES} kcal` : "");
+      if (rec.type === "BODY_COMP") return f.BODY_FAT_PCT ? `體脂 ${f.BODY_FAT_PCT}%` : "";
+      if (rec.type === "WEIGHT") return f.WEIGHT_KG ? `${f.WEIGHT_KG} kg` : "";
+      return "";
+    }
+
+    function renderSummary() {
+      const monthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}`;
+      const monthRecs = records.filter(r => r.date.startsWith(monthPrefix));
+      const workouts = monthRecs.filter(r => ["STRENGTH", "CYCLING", "RUNNING"].includes(r.type));
+      const totalCal = workouts.reduce((sum, r) => sum + (parseFloat(r.fields.CALORIES) || 0), 0);
+      const totalVol = monthRecs.filter(r => r.type === "STRENGTH").reduce((sum, r) => sum + r.totalVolume, 0);
+
+      const weightEntries = getWeightEntries();
+      const latestW = weightEntries.length ? weightEntries[weightEntries.length - 1] : null;
+      const weightVal = latestW ? `${latestW.weight.toFixed(1)} kg` : "—";
+
+      document.getElementById("summaryStrip").innerHTML = `
+        <div class="stat-card">
+          <div class="label">本月運動次數</div>
+          <div class="value">${workouts.length} 次</div>
+          <div class="sub">${monthPrefix} 含重訓/騎車/跑步</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">本月運動消耗</div>
+          <div class="value">${totalCal.toLocaleString()}</div>
+          <div class="sub">大卡 (kcal)</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">本月重訓容量</div>
+          <div class="value">${totalVol.toLocaleString()}</div>
+          <div class="sub">公斤 (kg)</div>
+        </div>
+        <div class="stat-card interactive" id="weightInteractiveCard" title="點擊開啟第二層獨立體重報表">
+          <div class="label">
+            <span>體重報表</span>
+            <span class="tap-hint">第二層 ↗</span>
+          </div>
+          <div class="value" style="color:#67e8f9;">${weightVal}</div>
+          <div class="sub">${latestW ? `最新 ${latestW.date} · 點擊開啟` : "點擊開啟體重報表"}</div>
+        </div>
+      `;
+
+      document.getElementById("weightInteractiveCard").addEventListener("click", () => {
+        openWeightSecondLayer();
+      });
+    }
+
+    function renderCalendar() {
+      const titleEl = document.getElementById("calTitle");
+      const gridEl = document.getElementById("calGrid");
+      titleEl.textContent = `${currentYear}年 ${currentMonth + 1}月`;
+
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+      const byDate = {};
+      records.forEach(r => {
+        if (activeType === "ALL_NON_WEIGHT") {
+          if (r.type === "WEIGHT") return;
+        } else if (activeType !== "ALL" && r.type !== activeType) {
+          return;
+        }
+        if (!byDate[r.date]) byDate[r.date] = [];
+        byDate[r.date].push(r);
+      });
+
+      const dows = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+      let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join("");
+
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div class="cal-day empty"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const dayRecs = byDate[dateStr] || [];
+        const isSelected = selectedDate === dateStr;
+        const uniqueTypes = [...new Set(dayRecs.map(r => r.type))];
+
+        html += `
+          <div class="cal-day ${isSelected ? "selected" : ""}" data-date="${dateStr}">
+            <div class="cal-num">${day}</div>
+            ${dayRecs.length > 1 ? `<div class="badge-count">${dayRecs.length}</div>` : ""}
+            <div class="dots">
+              ${uniqueTypes.map(t => `<span class="dot ${t}">${TYPE_LABELS[t] || t}</span>`).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      gridEl.innerHTML = html;
+
+      gridEl.querySelectorAll(".cal-day:not(.empty)").forEach(el => {
+        el.addEventListener("click", () => {
+          const clickedDate = el.getAttribute("data-date");
+          selectedDate = (selectedDate === clickedDate) ? null : clickedDate;
+          renderAll();
+        });
+      });
+    }
+
+    function renderList() {
+      const listEl = document.getElementById("recordList");
+      const hintEl = document.getElementById("activeFilterHint");
+
+      let filtered = records.filter(r => {
+        if (activeType === "ALL_NON_WEIGHT") {
+          if (r.type === "WEIGHT") return false;
+        } else if (r.type !== activeType) {
+          return false;
+        }
+        if (selectedDate && r.date !== selectedDate) return false;
+        return true;
+      });
+
+      const typeName = activeType === "ALL_NON_WEIGHT" ? "全部（不含體重）" : (TYPE_LABELS[activeType] || activeType);
+      hintEl.textContent = selectedDate
+        ? `${typeName} · 日期 ${selectedDate}（共 ${filtered.length} 筆）`
+        : `${typeName}（共 ${filtered.length} 筆）`;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="record-card"><div class="rec-meta">目前條件下沒有紀錄，可切換月份、分類或清除日期篩選。</div></div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(r => `
+        <div class="record-card" data-id="${r.id}">
+          <div class="rec-left">
+            <div class="rec-top">
+              <span class="dot ${r.type}">${TYPE_LABELS[r.type] || r.type}</span>
+              <span class="rec-date">${r.date} ${r.time}</span>
+            </div>
+            <div class="rec-title">${getRecordHeadline(r)}</div>
+            <div class="rec-meta">${getRecordSubline(r)}</div>
+          </div>
+          <div class="rec-right">${getRecordRightMetric(r)}</div>
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll(".record-card").forEach(card => {
+        card.addEventListener("click", () => {
+          const id = Number(card.getAttribute("data-id"));
+          const rec = records.find(item => item.id === id);
+          if (rec) openDetailModal(rec);
+        });
+      });
+    }
+
+
+    function parseDurationToSec(val) {
+      if (!val) return 0;
+      const parts = String(val).trim().split(":").map(Number);
+      if (parts.some(isNaN)) return 0;
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      return parts[0] || 0;
+    }
+
+    function computeCyclingFormulas(f) {
+      const dist = parseFloat(f.DISTANCE_KM);
+      const cal = parseFloat(f.CALORIES);
+      const avgHr = parseFloat(f.AVG_HR);
+      const maxHr = parseFloat(f.MAX_HR);
+      const avgSpeed = parseFloat(f.AVG_SPEED_KMH);
+
+      const activeSec = parseDurationToSec(f.ACTIVE_TIME);
+      const totalSec = parseDurationToSec(f.TOTAL_TIME) || (activeSec + parseDurationToSec(f.PAUSE_TIME));
+      const pauseSec = parseDurationToSec(f.PAUSE_TIME) || (totalSec > activeSec ? totalSec - activeSec : 0);
+
+      const cards = [];
+      if (!isNaN(cal) && activeSec > 0) {
+        const eff = cal / (activeSec / 60);
+        cards.push({
+          label: "燃脂效率",
+          value: `${eff.toFixed(2)} kcal/min`,
+          formula: "消耗熱量 ÷ 運動用時(分)"
+        });
+      }
+      if (!isNaN(avgHr) && !isNaN(avgSpeed) && avgSpeed > 0) {
+        const cost = avgHr / avgSpeed;
+        cards.push({
+          label: "速度成本",
+          value: cost.toFixed(2),
+          formula: "平均心率 ÷ 平均速度"
+        });
+      }
+      if (totalSec > 0) {
+        const stopRate = (pauseSec / totalSec) * 100;
+        cards.push({
+          label: "停等率",
+          value: `${stopRate.toFixed(2)}%`,
+          formula: "暫停用時 ÷ 總用時"
+        });
+        const moveRatio = (activeSec / totalSec) * 100;
+        cards.push({
+          label: "有效移動佔比",
+          value: `${moveRatio.toFixed(1)}%`,
+          formula: "運動用時 ÷ 總用時"
+        });
+      }
+      if (!isNaN(avgHr) && !isNaN(maxHr) && maxHr > 0) {
+        const hrRatio = (avgHr / maxHr) * 100;
+        cards.push({
+          label: "平均心率佔最高比",
+          value: `${hrRatio.toFixed(1)}%`,
+          formula: "平均心率 ÷ 最高心率"
+        });
+      }
+      return cards;
+    }
+
+    function renderCyclingModalContent(rec) {
+      const f = rec.fields;
+      const distText = f.DISTANCE_KM ? Number(f.DISTANCE_KM).toFixed(2) : "—";
+      const subType = f.SUBTYPE || "戶外騎乘";
+      const dateTimeText = `${rec.date}${rec.time ? " " + rec.time : ""} · ${subType}${f.DEVICE ? " · " + f.DEVICE : ""}`;
+
+      let html = `
+        <div class="cycling-hero-card">
+          <div class="cycling-dist-big">${distText}<span class="cycling-dist-unit">公里</span></div>
+          <div class="cycling-sub-datetime">${escapeHtml(dateTimeText)}</div>
+        </div>
+      `;
+
+      const formulas = computeCyclingFormulas(f);
+      if (formulas.length > 0) {
+        html += `<div class="cycling-section-title">騎車表現公式指標</div><div class="cycling-formula-grid">`;
+        formulas.forEach(item => {
+          html += `
+            <div class="cycling-formula-item">
+              <div class="fk">${escapeHtml(item.label)}</div>
+              <div class="fv">${escapeHtml(item.value)}</div>
+              <div class="ff">${escapeHtml(item.formula)}</div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      const metricPairs = [
+        ["運動用時", f.ACTIVE_TIME],
+        ["總用時", f.TOTAL_TIME],
+        ["暫停用時", f.PAUSE_TIME],
+        ["平均速度", f.AVG_SPEED_KMH ? `${f.AVG_SPEED_KMH} km/hr` : ""],
+        ["最大速度", f.MAX_SPEED_KMH ? `${f.MAX_SPEED_KMH} km/hr` : ""],
+        ["平均配速", f.AVG_PACE],
+        ["最大配速", f.MAX_PACE],
+        ["消耗熱量", f.CALORIES ? `${f.CALORIES} kcal` : ""],
+        ["平均心率", f.AVG_HR ? `${f.AVG_HR} bpm` : ""],
+        ["最高心率", f.MAX_HR ? `${f.MAX_HR} bpm` : ""],
+        ["最低心率", f.MIN_HR ? `${f.MIN_HR} bpm` : ""],
+        ["有氧 TE", f.AEROBIC_TE],
+        ["無氧 TE", f.ANAEROBIC_TE],
+        ["運動負荷", f.LOAD]
+      ].filter(([, v]) => v !== undefined && v !== "");
+
+      if (metricPairs.length > 0) {
+        html += `<div class="cycling-section-title">騎車數據明細</div><div class="kv-grid">`;
+        metricPairs.forEach(([k, v]) => {
+          html += `<div class="kv-item"><div class="k">${escapeHtml(k)}</div><div class="v">${escapeHtml(String(v))}</div></div>`;
+        });
+        html += `</div>`;
+      }
+
+      return html;
+    }
+
+
+    let cyclingSecondLayerOpen = false;
+    let selectedCyclingRecId = null;
+
+    function getCyclingEnrichedList() {
+      // 依日期時間由舊到新編號「數據 1 ~ N」，就像試算表一樣往右排
+      const list = records
+        .filter(r => r.type === "CYCLING")
+        .slice()
+        .sort((a, b) => (a.date + " " + (a.time || "")).localeCompare(b.date + " " + (b.time || "")));
+
+      return list.map((rec, idx) => {
+        const f = rec.fields;
+        const cal = parseFloat(f.CALORIES);
+        const avgHr = parseFloat(f.AVG_HR);
+        const avgSpeed = parseFloat(f.AVG_SPEED_KMH);
+        const load = parseFloat(f.LOAD);
+        const aerobic = parseFloat(f.AEROBIC_TE);
+
+        const activeSec = parseDurationToSec(f.ACTIVE_TIME);
+        const totalSec = parseDurationToSec(f.TOTAL_TIME) || (activeSec + parseDurationToSec(f.PAUSE_TIME));
+        const pauseSec = parseDurationToSec(f.PAUSE_TIME) || (totalSec > activeSec ? totalSec - activeSec : 0);
+
+        const fatEff = (!isNaN(cal) && activeSec > 0) ? cal / (activeSec / 60) : null;
+        const speedCost = (!isNaN(avgHr) && !isNaN(avgSpeed) && avgSpeed > 0) ? avgHr / avgSpeed : null;
+        const stopRate = (totalSec > 0) ? (pauseSec / totalSec) * 100 : null;
+
+        return {
+          rec,
+          index: idx + 1,
+          label: `騎車 ${idx + 1}`,
+          fatEff,
+          speedCost,
+          stopRate,
+          loadVal: !isNaN(load) ? load : null,
+          aerobicVal: !isNaN(aerobic) ? aerobic : null,
+          calVal: !isNaN(cal) ? cal : null
+        };
+      });
+    }
+
+    function formatZonePct(val) {
+      if (val === undefined || val === null) return "—";
+      const s = String(val).trim();
+      if (!s || s === "—" || s.toUpperCase() === "X") return s || "—";
+      return s.endsWith("%") ? s : `${s}%`;
+    }
+
+    function quantileSorted(sortedAsc, q) {
+      if (!sortedAsc.length) return null;
+      if (sortedAsc.length === 1) return sortedAsc[0];
+      const pos = (sortedAsc.length - 1) * q;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      if (sortedAsc[base + 1] !== undefined) {
+        return sortedAsc[base] + rest * (sortedAsc[base + 1] - sortedAsc[base]);
+      }
+      return sortedAsc[base];
+    }
+
+    let runningSecondLayerOpen = false;
+    let selectedRunningRecId = null;
+
+    function getRunningEnrichedList() {
+      const list = records
+        .filter(r => r.type === "RUNNING")
+        .slice()
+        .sort((a, b) => (a.date + " " + (a.time || "")).localeCompare(b.date + " " + (b.time || "")));
+
+      return list.map((rec, idx) => {
+        const f = rec.fields;
+        const cal = parseFloat(f.CALORIES);
+        const avgHr = parseFloat(f.AVG_HR);
+        const avgSpeed = parseFloat(f.AVG_SPEED_KMH);
+        const activeSec = parseDurationToSec(f.ACTIVE_TIME);
+        const totalSec = parseDurationToSec(f.TOTAL_TIME) || (activeSec + parseDurationToSec(f.PAUSE_TIME));
+        const pauseSec = parseDurationToSec(f.PAUSE_TIME) || (totalSec > activeSec ? totalSec - activeSec : 0);
+
+        const fatEff = (!isNaN(cal) && activeSec > 0) ? cal / (activeSec / 60) : null;
+        const speedCost = (!isNaN(avgHr) && !isNaN(avgSpeed) && avgSpeed > 0) ? avgHr / avgSpeed : null;
+        const stopRate = (totalSec > 0) ? (pauseSec / totalSec) * 100 : null;
+
+        return {
+          rec,
+          index: idx + 1,
+          label: `跑步 ${idx + 1}`,
+          fatEff,
+          speedCost,
+          stopRate
+        };
+      });
+    }
+
+    function openRunningSecondLayer(targetRecId) {
+      const enriched = getRunningEnrichedList();
+      if (!enriched.length) {
+        showToast("目前還沒有跑步紀錄喔！");
+        return;
+      }
+      selectedRunningRecId = targetRecId || enriched[enriched.length - 1].rec.id;
+      runningSecondLayerOpen = true;
+      document.getElementById("runningSecondLayer").classList.add("open");
+      document.body.style.overflow = "hidden";
+      renderRunningSecondLayer(true);
+    }
+
+    function closeRunningSecondLayer() {
+      runningSecondLayerOpen = false;
+      document.getElementById("runningSecondLayer").classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    function renderRunningSecondLayer(autoScrollToActive = false) {
+      if (!runningSecondLayerOpen) return;
+      const enriched = getRunningEnrichedList();
+      const tableWrap = document.getElementById("rnTableWrap");
+      const bannerEl = document.getElementById("rnSelectedBanner");
+      const countEl = document.getElementById("rnCountSummary");
+
+      if (!enriched.length) {
+        tableWrap.innerHTML = `<div style="padding:16px;color:var(--muted);">尚無跑步資料</div>`;
+        return;
+      }
+
+      if (!enriched.some(x => x.rec.id === selectedRunningRecId)) {
+        selectedRunningRecId = enriched[enriched.length - 1].rec.id;
+      }
+
+      const activeItem = enriched.find(x => x.rec.id === selectedRunningRecId) || enriched[enriched.length - 1];
+      bannerEl.textContent = `目前強調：${activeItem.label}（${activeItem.rec.date}${activeItem.rec.time ? " " + activeItem.rec.time : ""}）`;
+      countEl.textContent = `共 ${enriched.length} 次跑步`;
+
+      const rowsSpec = [
+        { label: "次數", rowClass: "row-count", isHeader: true, getVal: item => item.label },
+        { label: "日期", rowClass: "row-date", getVal: item => item.rec.date || "—" },
+        { label: "開始時間", getVal: item => item.rec.time || "—" },
+        { label: "運動類型", getVal: item => item.rec.fields.SUBTYPE || "—" },
+        { label: "距離 (km)", getVal: item => item.rec.fields.DISTANCE_KM || "—" },
+        { label: "總用時", getVal: item => item.rec.fields.TOTAL_TIME || "—" },
+        { label: "運動用時", getVal: item => item.rec.fields.ACTIVE_TIME || "—" },
+        { label: "暫停用時", getVal: item => item.rec.fields.PAUSE_TIME || "—" },
+        { label: "平均配速", getVal: item => item.rec.fields.AVG_PACE || "—" },
+        { label: "最大配速", getVal: item => item.rec.fields.MAX_PACE || "—" },
+        { label: "最高心率 (bpm)", getVal: item => item.rec.fields.MAX_HR || "—" },
+        { label: "最低心率 (bpm)", getVal: item => item.rec.fields.MIN_HR || "—" },
+        { label: "平均心率 (bpm)", getVal: item => item.rec.fields.AVG_HR || "—" },
+        { label: "Zone 1 (%)", getVal: item => formatZonePct(item.rec.fields.ZONE1_PCT) },
+        { label: "Zone 2 (%)", getVal: item => formatZonePct(item.rec.fields.ZONE2_PCT) },
+        { label: "Zone 3 (%)", getVal: item => formatZonePct(item.rec.fields.ZONE3_PCT) },
+        { label: "Zone 4 (%)", getVal: item => formatZonePct(item.rec.fields.ZONE4_PCT) },
+        { label: "Zone 5 (%)", getVal: item => formatZonePct(item.rec.fields.ZONE5_PCT) },
+        { label: "攝氧量", getVal: item => item.rec.fields.VO2MAX || "—" },
+        { label: "有氧效果", getVal: item => item.rec.fields.AEROBIC_TE || "—" },
+        { label: "無氧效果", getVal: item => item.rec.fields.ANAEROBIC_TE || "—" },
+        { label: "負荷", getVal: item => item.rec.fields.LOAD || "—" },
+        { label: "平均步頻 (spm)", getVal: item => item.rec.fields.AVG_CADENCE_SPM || "—" },
+        { label: "最大步頻 (spm)", getVal: item => item.rec.fields.MAX_CADENCE_SPM || "—" },
+        { label: "步幅 (cm)", getVal: item => item.rec.fields.STRIDE_CM || "—" },
+        { label: "垂直振幅 (cm)", getVal: item => item.rec.fields.VERT_OSC_CM || "—" },
+        { label: "垂直步幅比 (%)", getVal: item => item.rec.fields.VERT_RATIO_PCT || "—" },
+        { label: "觸地時間 (ms)", getVal: item => item.rec.fields.GROUND_CONTACT_MS || "—" },
+        { label: "步數", getVal: item => item.rec.fields.STEPS || "—" },
+        { label: "消耗 (kcal)", getVal: item => item.rec.fields.CALORIES || "—" },
+        { label: "燃脂效率(kcal/min)", rowClass: "row-formula", getVal: item => item.fatEff !== null ? item.fatEff.toFixed(2) : "—" }
+      ];
+
+      let tableHtml = `<table class="cy-sheet-table"><tbody>`;
+      rowsSpec.forEach(row => {
+        const trClass = row.rowClass ? ` class="${row.rowClass}"` : "";
+        tableHtml += `<tr${trClass}><td class="sticky-col">${escapeHtml(row.label)}</td>`;
+        enriched.forEach(item => {
+          const isActive = item.rec.id === selectedRunningRecId;
+          const cellTag = row.isHeader ? "th" : "td";
+          const cellClass = `cy-col-cell${isActive ? " cy-col-active" : ""}`;
+          const valStr = escapeHtml(String(row.getVal(item)));
+          tableHtml += `<${cellTag} class="${cellClass}" data-rec-id="${item.rec.id}">${valStr}</${cellTag}>`;
+        });
+        tableHtml += `</tr>`;
+      });
+      tableHtml += `</tbody></table>`;
+      tableWrap.innerHTML = tableHtml;
+
+      tableWrap.querySelectorAll(".cy-col-cell").forEach(cell => {
+        cell.addEventListener("click", () => {
+          const clickedId = Number(cell.getAttribute("data-rec-id"));
+          if (clickedId && clickedId !== selectedRunningRecId) {
+            selectedRunningRecId = clickedId;
+            renderRunningSecondLayer(false);
+          }
+        });
+      });
+
+      if (autoScrollToActive) {
+        requestAnimationFrame(() => {
+          const activeCell = tableWrap.querySelector("th.cy-col-active");
+          const stickyCell = tableWrap.querySelector("td.sticky-col");
+          if (activeCell) {
+            const stickyW = stickyCell ? stickyCell.offsetWidth : 132;
+            const targetLeft = activeCell.offsetLeft - stickyW - 24;
+            tableWrap.scrollLeft = Math.max(0, targetLeft);
+          }
+        });
+      }
+    }
+
+    let bodyCompSecondLayerOpen = false;
+    let selectedBodyCompRecId = null;
+
+    function getBodyCompEnrichedList() {
+      const list = records
+        .filter(r => r.type === "BODY_COMP")
+        .slice()
+        .sort((a, b) => (a.date + " " + (a.time || "")).localeCompare(b.date + " " + (b.time || "")));
+
+      return list.map((rec, idx) => ({
+        rec,
+        index: idx + 1,
+        label: `體脂 ${idx + 1}`
+      }));
+    }
+
+    function openBodyCompSecondLayer(targetRecId) {
+      const enriched = getBodyCompEnrichedList();
+      if (!enriched.length) {
+        showToast("目前還沒有身體組成／體脂紀錄喔！");
+        return;
+      }
+      selectedBodyCompRecId = targetRecId || enriched[enriched.length - 1].rec.id;
+      bodyCompSecondLayerOpen = true;
+      document.getElementById("bodyCompSecondLayer").classList.add("open");
+      document.body.style.overflow = "hidden";
+      renderBodyCompSecondLayer(true);
+    }
+
+    function closeBodyCompSecondLayer() {
+      bodyCompSecondLayerOpen = false;
+      document.getElementById("bodyCompSecondLayer").classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    function renderBodyCompSecondLayer(autoScrollToActive = false) {
+      if (!bodyCompSecondLayerOpen) return;
+      const enriched = getBodyCompEnrichedList();
+      const tableWrap = document.getElementById("bcTableWrap");
+      const bannerEl = document.getElementById("bcSelectedBanner");
+      const countEl = document.getElementById("bcCountSummary");
+
+      if (!enriched.length) {
+        tableWrap.innerHTML = `<div style="padding:16px;color:var(--muted);">尚無身體組成資料</div>`;
+        return;
+      }
+
+      if (!enriched.some(x => x.rec.id === selectedBodyCompRecId)) {
+        selectedBodyCompRecId = enriched[enriched.length - 1].rec.id;
+      }
+
+      const activeItem = enriched.find(x => x.rec.id === selectedBodyCompRecId) || enriched[enriched.length - 1];
+      bannerEl.textContent = `目前強調：${activeItem.label}（${activeItem.rec.date}${activeItem.rec.time ? " " + activeItem.rec.time : ""}）`;
+      countEl.textContent = `共 ${enriched.length} 次測量`;
+
+      const rowsSpec = [
+        { label: "次數", rowClass: "row-count", isHeader: true, getVal: item => item.label },
+        { label: "日期", rowClass: "row-date", getVal: item => item.rec.date || "—" },
+        { label: "時間", getVal: item => item.rec.time || "—" },
+        { label: "測量來源", getVal: item => item.rec.fields.SOURCE || "—" },
+        { label: "體重 (kg)", getVal: item => item.rec.fields.WEIGHT_KG || "—" },
+        { label: "體脂率 (%)", getVal: item => item.rec.fields.BODY_FAT_PCT || "—" },
+        { label: "體脂肪重 (kg)", getVal: item => item.rec.fields.BODY_FAT_KG || "—" },
+        { label: "除脂體重 (kg)", getVal: item => item.rec.fields.FFM_KG || "—" },
+        { label: "骨骼肌重 (kg)", getVal: item => item.rec.fields.SKELETAL_MUSCLE_KG || "—" },
+        { label: "肌肉量 (kg)", getVal: item => item.rec.fields.MUSCLE_KG || "—" },
+        { label: "BMI", getVal: item => item.rec.fields.BMI || "—" },
+        { label: "基礎代謝 (kcal)", getVal: item => item.rec.fields.BMR_KCAL || "—" },
+        { label: "內臟脂肪", getVal: item => item.rec.fields.VISCERAL_FAT || "—" },
+        { label: "內臟脂肪面積 (cm²)", getVal: item => item.rec.fields.VFA_CM2 || "—" },
+        { label: "細胞外水比", getVal: item => item.rec.fields.ECW_RATIO || "—" },
+        { label: "身體評分", getVal: item => item.rec.fields.SCORE || "—" }
+      ];
+
+      let tableHtml = `<table class="cy-sheet-table"><tbody>`;
+      rowsSpec.forEach(row => {
+        const trClass = row.rowClass ? ` class="${row.rowClass}"` : "";
+        tableHtml += `<tr${trClass}><td class="sticky-col">${escapeHtml(row.label)}</td>`;
+        enriched.forEach(item => {
+          const isActive = item.rec.id === selectedBodyCompRecId;
+          const cellTag = row.isHeader ? "th" : "td";
+          const cellClass = `cy-col-cell${isActive ? " cy-col-active" : ""}`;
+          const valStr = escapeHtml(String(row.getVal(item)));
+          tableHtml += `<${cellTag} class="${cellClass}" data-rec-id="${item.rec.id}">${valStr}</${cellTag}>`;
+        });
+        tableHtml += `</tr>`;
+      });
+      tableHtml += `</tbody></table>`;
+      tableWrap.innerHTML = tableHtml;
+
+      tableWrap.querySelectorAll(".cy-col-cell").forEach(cell => {
+        cell.addEventListener("click", () => {
+          const clickedId = Number(cell.getAttribute("data-rec-id"));
+          if (clickedId && clickedId !== selectedBodyCompRecId) {
+            selectedBodyCompRecId = clickedId;
+            renderBodyCompSecondLayer(false);
+          }
+        });
+      });
+
+      if (autoScrollToActive) {
+        requestAnimationFrame(() => {
+          const activeCell = tableWrap.querySelector("th.cy-col-active");
+          const stickyCell = tableWrap.querySelector("td.sticky-col");
+          if (activeCell) {
+            const stickyW = stickyCell ? stickyCell.offsetWidth : 132;
+            const targetLeft = activeCell.offsetLeft - stickyW - 24;
+            tableWrap.scrollLeft = Math.max(0, targetLeft);
+          }
+        });
+      }
+    }
+
+    function openCyclingSecondLayer(targetRecId) {
+      const enriched = getCyclingEnrichedList();
+      if (!enriched.length) {
+        showToast("目前還沒有騎車紀錄喔！");
+        return;
+      }
+      selectedCyclingRecId = targetRecId || enriched[enriched.length - 1].rec.id;
+      cyclingSecondLayerOpen = true;
+      document.getElementById("cyclingSecondLayer").classList.add("open");
+      document.body.style.overflow = "hidden";
+      renderCyclingSecondLayer(true);
+    }
+
+    function closeCyclingSecondLayer() {
+      cyclingSecondLayerOpen = false;
+      document.getElementById("cyclingSecondLayer").classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    function renderCyclingSecondLayer(autoScrollToActive = false) {
+      if (!cyclingSecondLayerOpen) return;
+      const enriched = getCyclingEnrichedList();
+      const metricsEl = document.getElementById("cyMetricsGrid");
+      const tableWrap = document.getElementById("cyTableWrap");
+      const bannerEl = document.getElementById("cySelectedBanner");
+      const countEl = document.getElementById("cyCountSummary");
+
+      if (!enriched.length) {
+        metricsEl.innerHTML = "";
+        tableWrap.innerHTML = `<div style="padding:16px;color:var(--muted);">尚無騎車資料</div>`;
+        return;
+      }
+
+      if (!enriched.some(x => x.rec.id === selectedCyclingRecId)) {
+        selectedCyclingRecId = enriched[enriched.length - 1].rec.id;
+      }
+
+      const activeItem = enriched.find(x => x.rec.id === selectedCyclingRecId) || enriched[enriched.length - 1];
+      bannerEl.textContent = `目前強調：${activeItem.label}（${activeItem.rec.date}${activeItem.rec.time ? " " + activeItem.rec.time : ""}）`;
+      countEl.textContent = `共 ${enriched.length} 次騎乘`;
+
+      // 指標區域（8 個，4 個一排放兩排）
+      const speedCosts = enriched.map(x => x.speedCost).filter(v => v !== null).sort((a, b) => a - b);
+      const loads = enriched.map(x => x.loadVal).filter(v => v !== null);
+      const aerobics = enriched.map(x => x.aerobicVal).filter(v => v !== null);
+      const fatEffs = enriched.map(x => x.fatEff).filter(v => v !== null);
+      const totalCals = enriched.reduce((s, x) => s + (x.calVal || 0), 0);
+
+      const avg = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+      const scAvg = avg(speedCosts);
+      const scP10 = quantileSorted(speedCosts, 0.10);
+      const scP25 = quantileSorted(speedCosts, 0.25);
+      const scP50 = quantileSorted(speedCosts, 0.50);
+      const loadAvg = avg(loads);
+      const aerobicAvg = avg(aerobics);
+      const fatEffAvg = avg(fatEffs);
+      // 1kg 脂肪約 7700 kcal，計算累計消耗相當於多少公斤脂肪燃燒量
+      const fatKgBurned = totalCals > 0 ? totalCals / 7700 : null;
+
+      const top8Metrics = [
+        { label: "速度成本平均", value: scAvg !== null ? scAvg.toFixed(2) : "—" },
+        { label: "速度成本前10%", value: scP10 !== null ? scP10.toFixed(2) : "—" },
+        { label: "速度成本前25%", value: scP25 !== null ? scP25.toFixed(2) : "—" },
+        { label: "速度成本前50%", value: scP50 !== null ? scP50.toFixed(2) : "—" },
+        { label: "運動負荷平均", value: loadAvg !== null ? loadAvg.toFixed(2) : "—" },
+        { label: "有氧訓練平均", value: aerobicAvg !== null ? aerobicAvg.toFixed(3) : "—" },
+        { label: "燃脂效率平均", value: fatEffAvg !== null ? fatEffAvg.toFixed(2) : "—" },
+        { label: "1kg脂肪燃燒量", value: fatKgBurned !== null ? fatKgBurned.toFixed(3) : "—" }
+      ];
+
+      metricsEl.innerHTML = top8Metrics.map(m => `
+        <div class="cy-metric-tile">
+          <div class="mk">${escapeHtml(m.label)}</div>
+          <div class="mv">${escapeHtml(m.value)}</div>
+        </div>
+      `).join("");
+
+      // 表格區域：依確認後的 26 列順序顯示
+      const rowsSpec = [
+        { label: "次數", rowClass: "row-count", isHeader: true, getVal: item => item.label },
+        { label: "日期", rowClass: "row-date", getVal: item => item.rec.date || "—" },
+        { label: "開始時間", getVal: item => item.rec.time || "—" },
+        { label: "總用時", getVal: item => item.rec.fields.TOTAL_TIME || "—" },
+        { label: "運動用時", getVal: item => item.rec.fields.ACTIVE_TIME || "—" },
+        { label: "暫停用時", getVal: item => item.rec.fields.PAUSE_TIME || "—" },
+        { label: "距離 (km)", getVal: item => item.rec.fields.DISTANCE_KM || "—" },
+        { label: "平均速度 (km/hr)", getVal: item => item.rec.fields.AVG_SPEED_KMH || "—" },
+        { label: "最大速度 (km/hr)", getVal: item => item.rec.fields.MAX_SPEED_KMH || "—" },
+        { label: "平均心率 (bpm)", getVal: item => item.rec.fields.AVG_HR || "—" },
+        { label: "最高心率 (bpm)", getVal: item => item.rec.fields.MAX_HR || "—" },
+        { label: "最低心率 (bpm)", getVal: item => item.rec.fields.MIN_HR || "—" },
+        { label: "Zone 1 (%)", getVal: item => formatZonePct(item.rec.fields.ZONE1_PCT) },
+        { label: "Zone 2 (%)", getVal: item => formatZonePct(item.rec.fields.ZONE2_PCT) },
+        { label: "Zone 3 (%)", getVal: item => formatZonePct(item.rec.fields.ZONE3_PCT) },
+        { label: "Zone 4 (%)", getVal: item => formatZonePct(item.rec.fields.ZONE4_PCT) },
+        { label: "Zone 5 (%)", getVal: item => formatZonePct(item.rec.fields.ZONE5_PCT) },
+        { label: "有氧訓練效果", getVal: item => item.rec.fields.AEROBIC_TE || "—" },
+        { label: "無氧訓練效果", getVal: item => item.rec.fields.ANAEROBIC_TE || "—" },
+        { label: "運動負荷", getVal: item => item.rec.fields.LOAD || "—" },
+        { label: "消耗 (kcal)", getVal: item => item.rec.fields.CALORIES || "—" },
+        { label: "燃脂效率(kcal/min)", rowClass: "row-formula", getVal: item => item.fatEff !== null ? item.fatEff.toFixed(2) : "—" },
+        { label: "速度成本", rowClass: "row-formula", getVal: item => item.speedCost !== null ? item.speedCost.toFixed(2) : "—" },
+        { label: "停等率 (%)", rowClass: "row-formula", getVal: item => item.stopRate !== null ? `${item.stopRate.toFixed(2)}%` : "—" },
+        { label: "補給品", getVal: item => item.rec.fields.SUPPLEMENTS || "—" },
+        { label: "身體狀況", getVal: item => item.rec.fields.BODY_CONDITION || "—" }
+      ];
+
+      let tableHtml = `<table class="cy-sheet-table"><tbody>`;
+      rowsSpec.forEach(row => {
+        const trClass = row.rowClass ? ` class="${row.rowClass}"` : "";
+        tableHtml += `<tr${trClass}><td class="sticky-col">${escapeHtml(row.label)}</td>`;
+        enriched.forEach(item => {
+          const isActive = item.rec.id === selectedCyclingRecId;
+          const cellTag = row.isHeader ? "th" : "td";
+          const cellClass = `cy-col-cell${isActive ? " cy-col-active" : ""}`;
+          const valStr = escapeHtml(String(row.getVal(item)));
+          tableHtml += `<${cellTag} class="${cellClass}" data-rec-id="${item.rec.id}">${valStr}</${cellTag}>`;
+        });
+        tableHtml += `</tr>`;
+      });
+      tableHtml += `</tbody></table>`;
+
+      tableWrap.innerHTML = tableHtml;
+
+      tableWrap.querySelectorAll(".cy-col-cell").forEach(cell => {
+        cell.addEventListener("click", () => {
+          const clickedId = Number(cell.getAttribute("data-rec-id"));
+          if (clickedId && clickedId !== selectedCyclingRecId) {
+            selectedCyclingRecId = clickedId;
+            renderCyclingSecondLayer(false);
+          }
+        });
+      });
+
+      if (autoScrollToActive) {
+        requestAnimationFrame(() => {
+          const activeCell = tableWrap.querySelector("th.cy-col-active");
+          const stickyCell = tableWrap.querySelector("td.sticky-col");
+          if (activeCell) {
+            const stickyW = stickyCell ? stickyCell.offsetWidth : 132;
+            const targetLeft = activeCell.offsetLeft - stickyW - 24;
+            tableWrap.scrollLeft = Math.max(0, targetLeft);
+          }
+        });
+      }
+    }
+
+
+    let strengthSecondLayerOpen = false;
+    let strengthThirdMode = null; // "MAX" | "AVG" | null
+    let selectedStrengthRecId = null;
+
+    // 預設自訂指標：臥推、硬舉、深蹲 的最大重量與平均重量
+    const DEFAULT_STRENGTH_PINS = [
+      { kind: "MAX", exercise: "平板臥推", subKey: "MAX" },
+      { kind: "MAX", exercise: "槓鈴羅馬尼亞硬舉", subKey: "MAX" },
+      { kind: "MAX", exercise: "槓鈴深蹲", subKey: "MAX" },
+      { kind: "AVG", exercise: "平板臥推", subKey: "TOTAL_AVG" },
+      { kind: "AVG", exercise: "槓鈴羅馬尼亞硬舉", subKey: "TOTAL_AVG" },
+      { kind: "AVG", exercise: "槓鈴深蹲", subKey: "TOTAL_AVG" }
+    ];
+
+    let strengthCustomPins = DEFAULT_STRENGTH_PINS.map(x => ({ ...x }));
+
+    function getStrengthSessions() {
+      // 依日期時間由新到舊排列，讓最新訓練在最前面，也支援左右滑動切換
+      return records
+        .filter(r => r.type === "STRENGTH")
+        .slice()
+        .sort((a, b) => (b.date + " " + (b.time || "")).localeCompare(a.date + " " + (a.time || "")));
+    }
+
+    function matchExerciseByKeyword(allNames, targetName) {
+      if (allNames.includes(targetName)) return targetName;
+      if (targetName.includes("臥推")) {
+        return allNames.find(n => n.includes("臥推")) || targetName;
+      }
+      if (targetName.includes("硬舉")) {
+        return allNames.find(n => n.includes("硬舉")) || targetName;
+      }
+      if (targetName.includes("深蹲")) {
+        return allNames.find(n => n.includes("深蹲")) || targetName;
+      }
+      return targetName;
+    }
+
+    function computeExerciseStatsMap() {
+      const sessions = getStrengthSessions();
+      const byExercise = new Map();
+
+      sessions.forEach(sess => {
+        (sess.sets || []).forEach(s => {
+          const name = (s.exercise || "").trim();
+          if (!name) return;
+          if (!byExercise.has(name)) byExercise.set(name, []);
+          byExercise.get(name).push({
+            exercise: name,
+            reps: Number(s.reps) || 0,
+            weight: Number(s.weight) || 0,
+            volume: Number(s.volume) || 0,
+            date: sess.date
+          });
+        });
+      });
+
+      const statsMap = new Map();
+      byExercise.forEach((list, name) => {
+        // 最大單組容量（若容量相同則取較重者、再取較多次數）
+        const sortedByVolDesc = list.slice().sort((a, b) => {
+          if (b.volume !== a.volume) return b.volume - a.volume;
+          if (b.weight !== a.weight) return b.weight - a.weight;
+          return b.reps - a.reps;
+        });
+        const maxEntry = sortedByVolDesc[0];
+
+        const avgOfSlice = (arr) => {
+          if (!arr.length) return { reps: 0, weight: 0, volume: 0, count: 0 };
+          const sumR = arr.reduce((acc, x) => acc + x.reps, 0);
+          const sumW = arr.reduce((acc, x) => acc + x.weight, 0);
+          const sumV = arr.reduce((acc, x) => acc + x.volume, 0);
+          const n = arr.length;
+          return {
+            reps: sumR / n,
+            weight: sumW / n,
+            volume: sumV / n,
+            count: n
+          };
+        };
+
+        const nTotal = sortedByVolDesc.length;
+        const n10 = Math.max(1, Math.ceil(nTotal * 0.10));
+        const n25 = Math.max(1, Math.ceil(nTotal * 0.25));
+        const n50 = Math.max(1, Math.ceil(nTotal * 0.50));
+
+        statsMap.set(name, {
+          exercise: name,
+          totalSets: nTotal,
+          maxEntry,
+          totalAvg: avgOfSlice(sortedByVolDesc),
+          top10Avg: avgOfSlice(sortedByVolDesc.slice(0, n10)),
+          top25Avg: avgOfSlice(sortedByVolDesc.slice(0, n25)),
+          top50Avg: avgOfSlice(sortedByVolDesc.slice(0, n50))
+        });
+      });
+
+      return statsMap;
+    }
+
+    function openStrengthSecondLayer(targetRecId) {
+      const sessions = getStrengthSessions();
+      if (!sessions.length) {
+        showToast("目前還沒有重訓紀錄喔！");
+        return;
+      }
+      selectedStrengthRecId = targetRecId || sessions[0].id;
+      strengthSecondLayerOpen = true;
+      document.getElementById("strengthSecondLayer").classList.add("open");
+      document.body.style.overflow = "hidden";
+      renderStrengthSecondLayer(true);
+    }
+
+    function closeStrengthSecondLayer() {
+      closeStrengthThirdLayer();
+      strengthSecondLayerOpen = false;
+      document.getElementById("strengthSecondLayer").classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    let draggedPinIdx = null;
+
+    function reorderStrengthPins(fromIdx, toIdx) {
+      if (fromIdx === null || toIdx === null || fromIdx === toIdx) return;
+      if (fromIdx < 0 || fromIdx >= strengthCustomPins.length) return;
+      if (toIdx < 0 || toIdx >= strengthCustomPins.length) return;
+      const [moved] = strengthCustomPins.splice(fromIdx, 1);
+      strengthCustomPins.splice(toIdx, 0, moved);
+      renderStrengthCustomMetrics();
+    }
+
+    function renderStrengthCustomMetrics() {
+      const gridEl = document.getElementById("stCustomMetricsGrid");
+      const statsMap = computeExerciseStatsMap();
+      const allNames = [...statsMap.keys()];
+
+      if (!strengthCustomPins.length) {
+        gridEl.innerHTML = `<div style="grid-column:1/-1;font-size:12px;color:var(--muted);padding:8px 10px;background:var(--surface-2);border-radius:8px;">目前尚未釘選自訂指標，可點擊上方「最大重量」或「平均重量」按鈕將項目加入第二層。</div>`;
+        return;
+      }
+
+      const shortLabels = {
+        MAX: "最大",
+        TOTAL_AVG: "總平均",
+        TOP10: "10%",
+        TOP25: "25%",
+        TOP50: "50%"
+      };
+
+      gridEl.innerHTML = strengthCustomPins.map((pin, idx) => {
+        const resolvedName = matchExerciseByKeyword(allNames, pin.exercise);
+        const st = statsMap.get(resolvedName);
+        const isAvg = pin.kind === "AVG";
+        const shortTag = isAvg ? (shortLabels[pin.subKey] || "平均") : "最大";
+
+        let valText = "尚無紀錄";
+        let subText = "未找到此動作數據";
+
+        if (st) {
+          if (!isAvg && st.maxEntry) {
+            valText = `${st.maxEntry.volume.toLocaleString()} kg`;
+            subText = `${st.maxEntry.reps} 次 × ${st.maxEntry.weight} kg`;
+          } else if (isAvg) {
+            const bucket =
+              pin.subKey === "TOP10" ? st.top10Avg :
+              pin.subKey === "TOP25" ? st.top25Avg :
+              pin.subKey === "TOP50" ? st.top50Avg : st.totalAvg;
+            valText = `${bucket.volume.toFixed(1)} kg`;
+            subText = `均 ${bucket.reps.toFixed(1)} 次 × ${bucket.weight.toFixed(1)} kg`;
+          }
+        }
+
+        return `
+          <div class="st-metric-tile" draggable="true" data-pin-idx="${idx}" title="按住拖移可調整順序">
+            <button type="button" class="st-metric-remove" data-pin-idx="${idx}" title="從第二層移除">✕</button>
+            <div class="st-metric-head">
+              <span class="st-metric-title-inline">${escapeHtml(resolvedName)}</span>
+              <span class="st-metric-short-badge ${isAvg ? "avg" : ""}">${escapeHtml(shortTag)}</span>
+            </div>
+            <div class="st-val">${escapeHtml(valText)}</div>
+            <div class="st-sub">${escapeHtml(subText)}</div>
+          </div>
+        `;
+      }).join("");
+
+      gridEl.querySelectorAll(".st-metric-remove").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const idx = Number(btn.getAttribute("data-pin-idx"));
+          strengthCustomPins.splice(idx, 1);
+          renderStrengthCustomMetrics();
+          if (strengthThirdMode) renderStrengthThirdLayer();
+        });
+      });
+
+      const tiles = [...gridEl.querySelectorAll(".st-metric-tile")];
+      tiles.forEach(tile => {
+        const idx = Number(tile.getAttribute("data-pin-idx"));
+
+        tile.addEventListener("dragstart", (e) => {
+          draggedPinIdx = idx;
+          tile.classList.add("dragging-tile");
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", String(idx));
+          }
+        });
+
+        tile.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+          tiles.forEach(t => t.classList.remove("drag-over-tile"));
+          if (draggedPinIdx !== null && draggedPinIdx !== idx) {
+            tile.classList.add("drag-over-tile");
+          }
+        });
+
+        tile.addEventListener("dragleave", () => {
+          tile.classList.remove("drag-over-tile");
+        });
+
+        tile.addEventListener("drop", (e) => {
+          e.preventDefault();
+          tile.classList.remove("drag-over-tile");
+          const from = draggedPinIdx !== null ? draggedPinIdx : Number(e.dataTransfer?.getData("text/plain"));
+          draggedPinIdx = null;
+          reorderStrengthPins(from, idx);
+        });
+
+        tile.addEventListener("dragend", () => {
+          draggedPinIdx = null;
+          tiles.forEach(t => t.classList.remove("dragging-tile", "drag-over-tile"));
+        });
+
+        // 支援觸控／指標按住拖移排序
+        let longPressTimer = null;
+        let pointerDragging = false;
+        let startX = 0;
+        let startY = 0;
+
+        tile.addEventListener("pointerdown", (e) => {
+          if (e.target.closest(".st-metric-remove")) return;
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          startX = e.clientX;
+          startY = e.clientY;
+          pointerDragging = false;
+
+          if (e.pointerType === "mouse") {
+            return;
+          }
+
+          longPressTimer = setTimeout(() => {
+            pointerDragging = true;
+            draggedPinIdx = idx;
+            tile.classList.add("dragging-tile");
+            try { tile.setPointerCapture(e.pointerId); } catch (_) {}
+          }, 180);
+        });
+
+        tile.addEventListener("pointermove", (e) => {
+          if (e.pointerType === "mouse") return;
+          if (!pointerDragging) {
+            if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10 && longPressTimer) {
+              clearTimeout(longPressTimer);
+            }
+            return;
+          }
+          const targetEl = document.elementFromPoint(e.clientX, e.clientY)?.closest(".st-metric-tile");
+          tiles.forEach(t => t.classList.remove("drag-over-tile"));
+          if (targetEl) {
+            const targetIdx = Number(targetEl.getAttribute("data-pin-idx"));
+            if (!isNaN(targetIdx) && targetIdx !== draggedPinIdx) {
+              targetEl.classList.add("drag-over-tile");
+            }
+          }
+        });
+
+        const finishPointerDrag = (e) => {
+          if (longPressTimer) {
+            clearTimeout(longPressTimer);
+            longPressTimer = null;
+          }
+          if (!pointerDragging) return;
+          pointerDragging = false;
+          const targetEl = document.elementFromPoint(e.clientX, e.clientY)?.closest(".st-metric-tile");
+          const from = draggedPinIdx;
+          draggedPinIdx = null;
+          tiles.forEach(t => t.classList.remove("dragging-tile", "drag-over-tile"));
+          if (targetEl) {
+            const to = Number(targetEl.getAttribute("data-pin-idx"));
+            if (!isNaN(to) && from !== null && from !== to) {
+              reorderStrengthPins(from, to);
+            }
+          }
+        };
+
+        tile.addEventListener("pointerup", finishPointerDrag);
+        tile.addEventListener("pointercancel", finishPointerDrag);
+      });
+    }
+
+    function renderStrengthSecondLayer(autoScrollToTarget = false) {
+      if (!strengthSecondLayerOpen) return;
+      const sessions = getStrengthSessions();
+      const trackEl = document.getElementById("stSnapTrack");
+      const indicatorEl = document.getElementById("stSlideIndicator");
+
+      renderStrengthCustomMetrics();
+
+      if (!sessions.length) {
+        trackEl.innerHTML = `<div style="padding:16px;color:var(--muted);">尚無重訓資料</div>`;
+        indicatorEl.textContent = "0 / 0";
+        return;
+      }
+
+      if (!sessions.some(s => s.id === selectedStrengthRecId)) {
+        selectedStrengthRecId = sessions[0].id;
+      }
+
+      trackEl.innerHTML = sessions.map((rec, sIdx) => {
+        const f = rec.fields;
+        const sets = rec.sets || [];
+        const isTarget = rec.id === selectedStrengthRecId;
+        const metaParts = [
+          `總訓練量 ${rec.totalVolume.toLocaleString()} kg`,
+          f.ACTIVE_TIME ? `運動用時 ${f.ACTIVE_TIME}` : "",
+          f.REST_TIME ? `組間休息 ${f.REST_TIME}` : "",
+          f.AVG_HR ? `平均心率 ${f.AVG_HR} bpm` : "",
+          f.CALORIES ? `消耗 ${f.CALORIES} kcal` : "",
+          f.LOAD ? `運動負荷 ${f.LOAD}` : ""
+        ].filter(Boolean);
+
+        // 逐組明細表（第二張圖直式排列、無群組、相同動作連續組數加上微弱虛線外框如第三張圖）
+        let matrixHtml = "";
+        if (sets.length === 0) {
+          matrixHtml = `<div style="padding:12px;color:var(--muted);font-size:12.5px;">本次紀錄尚未包含逐組明細</div>`;
+        } else {
+          let bodyRowsHtml = "";
+          sets.forEach((s, idx) => {
+            const exName = (s.exercise || "—").trim();
+            const prevEx = idx > 0 ? (sets[idx - 1].exercise || "—").trim() : null;
+            const nextEx = idx < sets.length - 1 ? (sets[idx + 1].exercise || "—").trim() : null;
+            const isFirstInBlock = idx === 0 || exName !== prevEx;
+            const isLastInBlock = idx === sets.length - 1 || exName !== nextEx;
+
+            if (idx > 0 && isFirstInBlock) {
+              bodyRowsHtml += `<tr class="st-group-gap-row"><td colspan="5"></td></tr>`;
+            }
+
+            const vPosClasses = [];
+            if (isFirstInBlock) vPosClasses.push("st-block-top");
+            if (isLastInBlock) vPosClasses.push("st-block-bottom");
+            const vPosStr = vPosClasses.join(" ");
+
+            const exCellClass = `st-block-cell st-block-start ${vPosStr}`.trim();
+            const repsCellClass = `st-block-cell ${vPosStr}`.trim();
+            const weightCellClass = `st-block-cell ${vPosStr}`.trim();
+            const volCellClass = `st-block-cell st-block-end ${vPosStr}`.trim();
+
+            bodyRowsHtml += `
+              <tr class="st-block-row">
+                <td class="idx-col">${idx + 1}</td>
+                <td class="${exCellClass} ex-name-cell" style="font-weight:${isFirstInBlock ? "700" : "500"};color:#f1f5f9;">${escapeHtml(exName)}</td>
+                <td class="num-col ${repsCellClass}">${s.reps}</td>
+                <td class="num-col ${weightCellClass}">${s.weight}</td>
+                <td class="vol-col ${volCellClass}" style="color:#86efac;font-weight:700;">${s.volume.toLocaleString()}</td>
+              </tr>
+            `;
+          });
+
+          matrixHtml = `
+            <div class="st-detail-wrap">
+              <table class="st-detail-table">
+                <thead>
+                  <tr>
+                    <th class="idx-col">#</th>
+                    <th>動作名稱</th>
+                    <th class="num-col">次數</th>
+                    <th class="num-col">重量<br><span style="font-size:10px;font-weight:500;">(kg)</span></th>
+                    <th class="vol-col">單組容量<br><span style="font-size:10px;font-weight:500;">(kg)</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${bodyRowsHtml}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        const noteHtml = f.NOTE
+          ? `<div style="font-size:12px;color:#fcd34d;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.28);border-radius:8px;padding:6px 10px;">備註：${escapeHtml(f.NOTE)}</div>`
+          : "";
+
+        return `
+          <div class="st-session-slide ${isTarget ? "highlighted-slide" : ""}" data-rec-id="${rec.id}" data-slide-idx="${sIdx}">
+            <div class="st-slide-head">
+              <div>
+                <div class="st-slide-title">${rec.date}${rec.time ? " " + rec.time : ""} · 力量訓練（已記 ${sets.length} 組／總計 ${f.TOTAL_SETS || sets.length} 組）</div>
+                <div class="st-slide-meta">${escapeHtml(metaParts.join(" · "))}</div>
+              </div>
+              <span style="font-size:11.5px;color:#93c5fd;font-weight:700;">第 ${sIdx + 1} / ${sessions.length} 次</span>
+            </div>
+            ${noteHtml}
+            ${matrixHtml}
+          </div>
+        `;
+      }).join("");
+
+      const targetIdx = Math.max(0, sessions.findIndex(s => s.id === selectedStrengthRecId));
+      indicatorEl.textContent = `第 ${targetIdx + 1} / ${sessions.length} 次訓練（${sessions[targetIdx].date}）`;
+
+      // 監聽磁鐵吸附滑動結束後的目前頁面
+      let scrollTimer = null;
+      trackEl.onscroll = () => {
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => {
+          const slideW = trackEl.clientWidth || 1;
+          const idx = Math.max(0, Math.min(sessions.length - 1, Math.round(trackEl.scrollLeft / slideW)));
+          if (sessions[idx]) {
+            selectedStrengthRecId = sessions[idx].id;
+            indicatorEl.textContent = `第 ${idx + 1} / ${sessions.length} 次訓練（${sessions[idx].date}）`;
+            trackEl.querySelectorAll(".st-session-slide").forEach((el, i) => {
+              el.classList.toggle("highlighted-slide", i === idx);
+            });
+          }
+        }, 70);
+      };
+
+      if (autoScrollToTarget) {
+        requestAnimationFrame(() => {
+          const slideW = trackEl.clientWidth || 0;
+          trackEl.scrollTo({ left: targetIdx * slideW, behavior: "auto" });
+        });
+      }
+    }
+
+    function shiftStrengthSlide(delta) {
+      const sessions = getStrengthSessions();
+      if (!sessions.length) return;
+      const trackEl = document.getElementById("stSnapTrack");
+      const curIdx = Math.max(0, sessions.findIndex(s => s.id === selectedStrengthRecId));
+      const nextIdx = Math.max(0, Math.min(sessions.length - 1, curIdx + delta));
+      selectedStrengthRecId = sessions[nextIdx].id;
+      const slideW = trackEl.clientWidth || 0;
+      trackEl.scrollTo({ left: nextIdx * slideW, behavior: "smooth" });
+    }
+
+    function isStrengthMetricPinned(kind, exercise, subKey) {
+      return strengthCustomPins.some(p => p.kind === kind && p.exercise === exercise && p.subKey === subKey);
+    }
+
+    function toggleStrengthMetricPin(kind, exercise, subKey) {
+      const existingIdx = strengthCustomPins.findIndex(p => p.kind === kind && p.exercise === exercise && p.subKey === subKey);
+      if (existingIdx > -1) {
+        strengthCustomPins.splice(existingIdx, 1);
+        showToast(`已從第二層移除「${exercise}」`);
+      } else {
+        strengthCustomPins.push({ kind, exercise, subKey });
+        showToast(`已將「${exercise}」加入第二層指標區`);
+      }
+      renderStrengthCustomMetrics();
+      renderStrengthThirdLayer();
+    }
+
+    function openStrengthThirdLayer(mode) {
+      strengthThirdMode = mode;
+      document.getElementById("strengthThirdLayer").classList.add("open");
+      renderStrengthThirdLayer();
+    }
+
+    function closeStrengthThirdLayer() {
+      strengthThirdMode = null;
+      document.getElementById("strengthThirdLayer").classList.remove("open");
+    }
+
+    function renderStrengthThirdLayer() {
+      if (!strengthThirdMode) return;
+      const titleEl = document.getElementById("stThirdTitle");
+      const subEl = document.getElementById("stThirdSubtitle");
+      const bodyEl = document.getElementById("stThirdBody");
+      const statsMap = computeExerciseStatsMap();
+      const statsList = [...statsMap.values()];
+
+      if (!statsList.length) {
+        bodyEl.innerHTML = `<div style="padding:14px;color:var(--muted);">目前尚無重訓逐組數據</div>`;
+        return;
+      }
+
+      if (strengthThirdMode === "MAX") {
+        titleEl.textContent = "最大重量（各動作最大單組容量）";
+        subEl.textContent = "依 動作名稱 → 次數 → 重量 → 訓練容量 排序，可點右側按鈕加入第二層";
+
+        // 依 動作名稱 -> 次數 -> 重量 -> 訓練容量 排序
+        const sorted = statsList.slice().sort((a, b) => {
+          const nameCmp = a.exercise.localeCompare(b.exercise, "zh-Hant");
+          if (nameCmp !== 0) return nameCmp;
+          if (b.maxEntry.reps !== a.maxEntry.reps) return b.maxEntry.reps - a.maxEntry.reps;
+          if (b.maxEntry.weight !== a.maxEntry.weight) return b.maxEntry.weight - a.maxEntry.weight;
+          return b.maxEntry.volume - a.maxEntry.volume;
+        });
+
+        bodyEl.innerHTML = `
+          <div class="st-third-table-wrap">
+            <table class="st-third-table">
+              <thead>
+                <tr>
+                  <th>動作名稱</th>
+                  <th>次數</th>
+                  <th>重量 (kg)</th>
+                  <th>訓練容量 (kg)</th>
+                  <th>達成日期</th>
+                  <th>第二層指標</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${sorted.map(item => {
+                  const m = item.maxEntry;
+                  const pinned = isStrengthMetricPinned("MAX", item.exercise, "MAX");
+                  return `
+                    <tr>
+                      <td>${escapeHtml(item.exercise)}</td>
+                      <td>${m.reps}</td>
+                      <td>${m.weight}</td>
+                      <td style="color:#86efac;font-weight:700;">${m.volume.toLocaleString()}</td>
+                      <td style="color:var(--muted);">${escapeHtml(m.date)}</td>
+                      <td>
+                        <button type="button" class="pin-btn ${pinned ? "pinned" : ""}" data-kind="MAX" data-ex="${escapeHtml(item.exercise)}" data-sub="MAX">
+                          ${pinned ? "✓ 已在第二層" : "＋ 放到第二層"}
+                        </button>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        titleEl.textContent = "平均重量（各動作總平均與前 10% / 25% / 50%）";
+        subEl.textContent = "皆以 動作名稱 → 次數 → 重量 → 容量 呈現，可自選任一指標放到第二層";
+
+        const sorted = statsList.slice().sort((a, b) => {
+          const nameCmp = a.exercise.localeCompare(b.exercise, "zh-Hant");
+          if (nameCmp !== 0) return nameCmp;
+          if (b.totalAvg.reps !== a.totalAvg.reps) return b.totalAvg.reps - a.totalAvg.reps;
+          if (b.totalAvg.weight !== a.totalAvg.weight) return b.totalAvg.weight - a.totalAvg.weight;
+          return b.totalAvg.volume - a.totalAvg.volume;
+        });
+
+        const tiers = [
+          { subKey: "TOTAL_AVG", label: "總平均" },
+          { subKey: "TOP10", label: "前 10% 平均" },
+          { subKey: "TOP25", label: "前 25% 平均" },
+          { subKey: "TOP50", label: "前 50% 平均" }
+        ];
+
+        const rows = [];
+        sorted.forEach(item => {
+          tiers.forEach(t => {
+            const b =
+              t.subKey === "TOP10" ? item.top10Avg :
+              t.subKey === "TOP25" ? item.top25Avg :
+              t.subKey === "TOP50" ? item.top50Avg : item.totalAvg;
+            rows.push({
+              exercise: item.exercise,
+              tierLabel: t.label,
+              subKey: t.subKey,
+              reps: b.reps.toFixed(1),
+              weight: b.weight.toFixed(1),
+              volume: b.volume.toFixed(1),
+              count: b.count
+            });
+          });
+        });
+
+        bodyEl.innerHTML = `
+          <div class="st-third-table-wrap">
+            <table class="st-third-table">
+              <thead>
+                <tr>
+                  <th>動作名稱</th>
+                  <th>區間</th>
+                  <th>次數</th>
+                  <th>重量 (kg)</th>
+                  <th>容量 (kg)</th>
+                  <th>第二層指標</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(r => {
+                  const pinned = isStrengthMetricPinned("AVG", r.exercise, r.subKey);
+                  return `
+                    <tr>
+                      <td>${escapeHtml(r.exercise)}</td>
+                      <td style="color:#67e8f9;font-weight:600;">${escapeHtml(r.tierLabel)}（${r.count}組）</td>
+                      <td>${r.reps}</td>
+                      <td>${r.weight}</td>
+                      <td style="color:#86efac;font-weight:700;">${r.volume}</td>
+                      <td>
+                        <button type="button" class="pin-btn ${pinned ? "pinned" : ""}" data-kind="AVG" data-ex="${escapeHtml(r.exercise)}" data-sub="${r.subKey}">
+                          ${pinned ? "✓ 已在第二層" : "＋ 放到第二層"}
+                        </button>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      bodyEl.querySelectorAll(".pin-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const kind = btn.getAttribute("data-kind");
+          const ex = btn.getAttribute("data-ex");
+          const sub = btn.getAttribute("data-sub");
+          toggleStrengthMetricPin(kind, ex, sub);
+        });
+      });
+    }
+
+
+    const FIELD_ZH_LABELS = {
+      SUBTYPE: "運動類型",
+      DEVICE: "裝置",
+      LOCATION: "地點",
+      DISTANCE_KM: "距離 (km)",
+      TOTAL_TIME: "總用時",
+      ACTIVE_TIME: "運動用時",
+      REST_TIME: "休息用時",
+      PAUSE_TIME: "暫停用時",
+      AVG_SPEED_KMH: "平均速度 (km/hr)",
+      MAX_SPEED_KMH: "最大速度 (km/hr)",
+      AVG_PACE: "平均配速",
+      MAX_PACE: "最大配速",
+      AVG_CADENCE_SPM: "平均步頻 (spm)",
+      MAX_CADENCE_SPM: "最大步頻 (spm)",
+      STRIDE_CM: "步幅 (cm)",
+      VERT_OSC_CM: "垂直振幅 (cm)",
+      VERT_RATIO_PCT: "垂直步幅比 (%)",
+      GROUND_CONTACT_MS: "觸地時間 (ms)",
+      STEPS: "步數",
+      CALORIES: "消耗 (kcal)",
+      AVG_HR: "平均心率 (bpm)",
+      MAX_HR: "最高心率 (bpm)",
+      MIN_HR: "最低心率 (bpm)",
+      AEROBIC_TE: "有氧訓練效果",
+      ANAEROBIC_TE: "無氧訓練效果",
+      LOAD: "運動負荷",
+      VO2MAX: "最大攝氧量",
+      SOURCE: "測量來源",
+      WEIGHT_KG: "體重 (kg)",
+      BODY_FAT_PCT: "體脂率 (%)",
+      BODY_FAT_KG: "體脂肪重 (kg)",
+      FFM_KG: "除脂體重 (kg)",
+      SKELETAL_MUSCLE_KG: "骨骼肌重 (kg)",
+      MUSCLE_KG: "肌肉量 (kg)",
+      BMI: "BMI",
+      BMR_KCAL: "基礎代謝 (kcal)",
+      VISCERAL_FAT: "內臟脂肪",
+      VFA_CM2: "內臟脂肪面積 (cm²)",
+      ECW_RATIO: "細胞外水比",
+      SCORE: "身體評分",
+      TOTAL_SETS: "總組數",
+      NOTE: "備註"
+    };
+
+    function openDetailModal(rec) {
+      document.getElementById("modalTitle").textContent = `${rec.date} ${rec.time} · ${getRecordHeadline(rec)}`;
+      const entries = Object.entries(rec.fields).filter(([k]) => !["TYPE", "DATE", "TIME"].includes(k));
+
+      if (rec.type === "CYCLING") {
+        openCyclingSecondLayer(rec.id);
+        return;
+      }
+
+      if (rec.type === "RUNNING") {
+        openRunningSecondLayer(rec.id);
+        return;
+      }
+
+      if (rec.type === "BODY_COMP") {
+        openBodyCompSecondLayer(rec.id);
+        return;
+      }
+
+      if (rec.type === "STRENGTH") {
+        openStrengthSecondLayer(rec.id);
+        return;
+      }
+
+      let html = `<div class="kv-grid">`;
+      if (rec.type === "STRENGTH") {
+        html += `<div class="kv-item"><div class="k">已記組數總訓練量</div><div class="v">${rec.totalVolume.toLocaleString()} kg</div></div>`;
+      }
+      for (const [k, v] of entries) {
+        html += `<div class="kv-item"><div class="k">${escapeHtml(FIELD_ZH_LABELS[k] || k)}</div><div class="v">${escapeHtml(String(v))}</div></div>`;
+      }
+      html += `</div>`;
+
+      if (rec.sets && rec.sets.length > 0) {
+        html += `
+          <h3 style="font-size:15px;margin-bottom:6px;">重訓逐組明細</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>群組</th>
+                <th>動作名稱</th>
+                <th>次數</th>
+                <th>重量 (kg)</th>
+                <th>單組容量 (kg)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rec.sets.map((s, idx) => `
+                <tr>
+                  <td>${idx + 1}</td>
+                  <td>${s.group}</td>
+                  <td>${s.exercise}</td>
+                  <td>${s.reps}</td>
+                  <td>${s.weight}</td>
+                  <td>${s.volume.toLocaleString()}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      }
+
+      if (rec.extraBlocks && rec.extraBlocks.length > 0) {
+        html += `<div class="extra-sections">`;
+        rec.extraBlocks.forEach(eb => {
+          html += `
+            <div>
+              <h3 style="font-size:14px;margin-bottom:6px;">${escapeHtml(eb.title)}</h3>
+              <div class="extra-block">${escapeHtml(eb.content)}</div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      document.getElementById("modalBody").innerHTML = html;
+      document.getElementById("detailModal").classList.add("open");
+    }
+
+    function renderAll() {
+      renderSummary();
+      renderCalendar();
+      renderList();
+      if (weightSecondLayerOpen) {
+        renderWeightReport();
+      }
+      if (cyclingSecondLayerOpen) {
+        renderCyclingSecondLayer(false);
+      }
+      if (runningSecondLayerOpen) {
+        renderRunningSecondLayer(false);
+      }
+      if (bodyCompSecondLayerOpen) {
+        renderBodyCompSecondLayer(false);
+      }
+      if (strengthSecondLayerOpen) {
+        renderStrengthSecondLayer(false);
+      }
+      if (strengthThirdMode) {
+        renderStrengthThirdLayer();
+      }
+    }
+
+    // Second-layer weight report events
+    document.querySelectorAll("#wrModeTabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#wrModeTabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        wrMode = btn.getAttribute("data-mode");
+        wrPeriodOffset = 0;
+        activeRangeIdx = null;
+        renderWeightReport();
+      });
+    });
+
+    document.getElementById("wrPrevPeriodBtn").addEventListener("click", () => shiftWeightPeriod(-1));
+    document.getElementById("wrNextPeriodBtn").addEventListener("click", () => shiftWeightPeriod(1));
+
+    
+    
+    document.getElementById("backFromStrengthBtn").addEventListener("click", closeStrengthSecondLayer);
+    document.getElementById("closeStrengthTopBtn").addEventListener("click", closeStrengthSecondLayer);
+    document.getElementById("strengthSecondLayer").addEventListener("click", (e) => {
+      if (e.target.id === "strengthSecondLayer") {
+        closeStrengthSecondLayer();
+      }
+    });
+
+    document.getElementById("openMaxWeightLayerBtn").addEventListener("click", () => openStrengthThirdLayer("MAX"));
+    document.getElementById("openAvgWeightLayerBtn").addEventListener("click", () => openStrengthThirdLayer("AVG"));
+    document.getElementById("closeStrengthThirdBtn").addEventListener("click", closeStrengthThirdLayer);
+    document.getElementById("strengthThirdLayer").addEventListener("click", (e) => {
+      if (e.target.id === "strengthThirdLayer") {
+        closeStrengthThirdLayer();
+      }
+    });
+
+    document.getElementById("resetStrengthPinsBtn").addEventListener("click", () => {
+      strengthCustomPins = DEFAULT_STRENGTH_PINS.map(x => ({ ...x }));
+      renderStrengthCustomMetrics();
+      if (strengthThirdMode) renderStrengthThirdLayer();
+      showToast("已恢復預設（臥推、硬舉、深蹲 的最大重量與平均重量）");
+    });
+
+    document.getElementById("stPrevSlideBtn").addEventListener("click", () => shiftStrengthSlide(-1));
+    document.getElementById("stNextSlideBtn").addEventListener("click", () => shiftStrengthSlide(1));
+
+    document.getElementById("backFromCyclingBtn").addEventListener("click", closeCyclingSecondLayer);
+    document.getElementById("closeCyclingTopBtn").addEventListener("click", closeCyclingSecondLayer);
+    document.getElementById("cyclingSecondLayer").addEventListener("click", (e) => {
+      if (e.target.id === "cyclingSecondLayer") {
+        closeCyclingSecondLayer();
+      }
+    });
+
+    document.getElementById("backFromRunningBtn").addEventListener("click", closeRunningSecondLayer);
+    document.getElementById("closeRunningTopBtn").addEventListener("click", closeRunningSecondLayer);
+    document.getElementById("runningSecondLayer").addEventListener("click", (e) => {
+      if (e.target.id === "runningSecondLayer") {
+        closeRunningSecondLayer();
+      }
+    });
+
+    document.getElementById("backFromBodyCompBtn").addEventListener("click", closeBodyCompSecondLayer);
+    document.getElementById("closeBodyCompTopBtn").addEventListener("click", closeBodyCompSecondLayer);
+    document.getElementById("bodyCompSecondLayer").addEventListener("click", (e) => {
+      if (e.target.id === "bodyCompSecondLayer") {
+        closeBodyCompSecondLayer();
+      }
+    });
+
+    document.getElementById("backFromWeightBtn").addEventListener("click", closeWeightSecondLayer);
+    document.getElementById("closeWeightTopBtn").addEventListener("click", closeWeightSecondLayer);
+    document.getElementById("weightSecondLayer").addEventListener("click", (e) => {
+      if (e.target.id === "weightSecondLayer") {
+        closeWeightSecondLayer();
+      }
+    });
+
+    // Third-layer weekly chart settings events
+    document.getElementById("openWeeklyChartSettingsBtn").addEventListener("click", openWeeklyChartSettings);
+    document.getElementById("closeWeeklySettingsBtn").addEventListener("click", closeWeeklyChartSettings);
+    document.getElementById("cancelWeeklySettingsBtn").addEventListener("click", closeWeeklyChartSettings);
+    document.getElementById("weeklyChartSettingsLayer").addEventListener("click", (e) => {
+      if (e.target.id === "weeklyChartSettingsLayer") {
+        closeWeeklyChartSettings();
+      }
+    });
+
+    document.getElementById("resetWeeklySettingsBtn").addEventListener("click", () => {
+      const entries = getWeightEntries();
+      weeklyChartStartDate = "";
+      monthLabelInterval = 1;
+      document.getElementById("cfgWeeklyStartDate").value = entries.length ? entries[0].date : "";
+      document.getElementById("cfgMonthInterval").value = "1";
+      activeWeeklyIdx = null;
+      renderWeightReport();
+      showToast("已重設為預設值（全部起點、每月顯示）");
+    });
+
+    document.getElementById("applyWeeklySettingsBtn").addEventListener("click", () => {
+      const chosenStart = document.getElementById("cfgWeeklyStartDate").value.trim();
+      const rawInterval = parseInt(document.getElementById("cfgMonthInterval").value, 10);
+      weeklyChartStartDate = chosenStart || "";
+      monthLabelInterval = (!isNaN(rawInterval) && rawInterval >= 1) ? Math.min(24, rawInterval) : 1;
+      activeWeeklyIdx = null;
+      closeWeeklyChartSettings();
+      renderWeightReport();
+      showToast("已套用折線圖設定！");
+    });
+
+    // Panels
+    document.getElementById("openNewInputBtn").addEventListener("click", () => {
+      document.getElementById("storagePanel").classList.remove("open");
+      document.getElementById("newInputPanel").classList.toggle("open");
+      document.getElementById("newRecordInput").focus();
+    });
+
+    document.getElementById("closeNewPanelBtn").addEventListener("click", () => {
+      document.getElementById("newInputPanel").classList.remove("open");
+    });
+
+    document.getElementById("clearNewBoxBtn").addEventListener("click", () => {
+      document.getElementById("newRecordInput").value = "";
+    });
+
+    document.getElementById("openStorageBtn").addEventListener("click", () => {
+      document.getElementById("newInputPanel").classList.remove("open");
+      document.getElementById("storagePanel").classList.toggle("open");
+    });
+
+    document.getElementById("closeStoragePanelBtn").addEventListener("click", () => {
+      document.getElementById("storagePanel").classList.remove("open");
+    });
+
+    document.getElementById("copyAllStorageBtn").addEventListener("click", () => {
+      navigator.clipboard.writeText(document.getElementById("storedTextView").value);
+      showToast("已複製全部已儲存文字紀錄！");
+    });
+
+    document.getElementById("saveEditedStorageBtn").addEventListener("click", () => {
+      const edited = parseRecords(document.getElementById("storedTextView").value);
+      commitRecords(edited);
+      showToast(`已更新資料庫（共 ${edited.length} 筆）`);
+    });
+
+    document.getElementById("appendNewBtn").addEventListener("click", () => {
+      const rawNew = document.getElementById("newRecordInput").value.trim();
+      if (!rawNew) {
+        showToast("輸入框目前是空白的喔！");
+        return;
+      }
+      processIncomingRecords(parseRecords(rawNew));
+    });
+
+    // Duplicate modal
+    document.getElementById("cancelDupBtn").addEventListener("click", () => {
+      pendingMergeState = null;
+      document.getElementById("duplicateModal").classList.remove("open");
+    });
+
+    document.getElementById("skipAllDupBtn").addEventListener("click", () => {
+      if (!pendingMergeState) return;
+      const { workingList, cleanAdditions } = pendingMergeState;
+      commitRecords([...workingList, ...cleanAdditions]);
+      document.getElementById("newRecordInput").value = "";
+      document.getElementById("duplicateModal").classList.remove("open");
+      showToast(`已略過重複項目，新增 ${cleanAdditions.length} 筆不重複紀錄！`);
+      pendingMergeState = null;
+    });
+
+    document.getElementById("confirmDupChoicesBtn").addEventListener("click", () => {
+      if (!pendingMergeState) return;
+      const { workingList, cleanAdditions, duplicates } = pendingMergeState;
+      const extraToAdd = [];
+
+      duplicates.forEach((d, idx) => {
+        const chosen = document.querySelector(`input[name="dupAction_${idx}"]:checked`)?.value || "skip";
+        if (chosen === "replace") {
+          workingList[d.existingIndex] = d.incoming;
+        } else if (chosen === "keep_both") {
+          extraToAdd.push(d.incoming);
+        }
+      });
+
+      commitRecords([...workingList, ...cleanAdditions, ...extraToAdd]);
+      document.getElementById("newRecordInput").value = "";
+      document.getElementById("duplicateModal").classList.remove("open");
+      showToast("已依你的選擇完成合併並更新畫面！");
+      pendingMergeState = null;
+    });
+
+    // Calendar & Filter
+    document.getElementById("prevMonthBtn").addEventListener("click", () => {
+      currentMonth--;
+      if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+      renderAll();
+    });
+
+    document.getElementById("nextMonthBtn").addEventListener("click", () => {
+      currentMonth++;
+      if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+      renderAll();
+    });
+
+    document.getElementById("clearDateBtn").addEventListener("click", () => {
+      selectedDate = null;
+      renderAll();
+    });
+
+    document.querySelectorAll("#filterTabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#filterTabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeType = btn.getAttribute("data-type");
+        renderAll();
+      });
+    });
+
+    // CSV import
+    document.getElementById("importCsvBtn").addEventListener("click", () => {
+      document.getElementById("csvFileInput").click();
+    });
+
+    document.getElementById("csvFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const lines = ev.target.result.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length <= 1) return;
+        const header = lines[0].split(",").map(h => h.trim().toLowerCase());
+        const tIdx = header.indexOf("time");
+        const wIdx = header.indexOf("weight");
+        const bIdx = header.indexOf("bmi");
+
+        let generatedText = "";
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(",").map(c => c.trim());
+          const ts = tIdx > -1 ? cols[tIdx] : "";
+          const w = wIdx > -1 ? cols[wIdx] : "";
+          const bmi = bIdx > -1 ? cols[bIdx] : "";
+          if (!ts || !w) continue;
+          const datePart = ts.slice(0, 10);
+          const timePart = ts.slice(11, 19);
+          generatedText += `\n=== RECORD ===\nTYPE: WEIGHT\nDATE: ${datePart}\nTIME: ${timePart}\nTIMESTAMP: ${ts}\nWEIGHT_KG: ${w}${bmi ? "\nBMI: " + bmi : ""}\n=== END ===\n`;
+        }
+
+        processIncomingRecords(parseRecords(generatedText));
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    // Download HTML
+    document.getElementById("downloadHtmlBtn").addEventListener("click", () => {
+      const docClone = document.documentElement.cloneNode(true);
+      const dataScript = docClone.querySelector("#workout-data");
+      const combinedText = records.map(r => r.rawBlock).join("\n\n");
+      dataScript.textContent = "\n" + combinedText + "\n";
+      const newInputInClone = docClone.querySelector("#newRecordInput");
+      if (newInputInClone) newInputInClone.textContent = "";
+      const storedViewInClone = docClone.querySelector("#storedTextView");
+      if (storedViewInClone) storedViewInClone.textContent = "";
+
+      const fullHtml = "<!DOCTYPE html>\n" + docClone.outerHTML;
+      const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "index.html";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("closeModalBtn").addEventListener("click", () => {
+      document.getElementById("detailModal").classList.remove("open");
+    });
+
+    document.getElementById("detailModal").addEventListener("click", (e) => {
+      if (e.target.id === "detailModal") {
+        document.getElementById("detailModal").classList.remove("open");
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (weightSecondLayerOpen) renderWeightReport();
+    });
+
+    document.getElementById("resetLocalStorageBtn").addEventListener("click", () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (_) {}
+      const builtInRaw = document.getElementById("workout-data").textContent.trim();
+      syncRecordsToDomAndStorage(parseRecords(builtInRaw), true);
+      showToast("已還原內建初始資料並更新瀏覽器儲存！");
+    });
+
+    const builtInRaw = document.getElementById("workout-data").textContent.trim();
+    let savedLocalRaw = "";
+    try {
+      savedLocalRaw = localStorage.getItem(STORAGE_KEY) || "";
+    } catch (_) {}
+
+    if (savedLocalRaw.trim()) {
+      const parsedSaved = parseRecords(savedLocalRaw.trim());
+      if (parsedSaved.length > 0) {
+        syncRecordsToDomAndStorage(parsedSaved, false);
+      } else {
+        syncRecordsToDomAndStorage(parseRecords(builtInRaw), true);
+      }
+    } else {
+      syncRecordsToDomAndStorage(parseRecords(builtInRaw), true);
+    }
+  </script>
+</body>
+</html>
